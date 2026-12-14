@@ -1,0 +1,201 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { CATEGORIES } from '../lib/avatar';
+---
+<Layout>
+  <div class="hero">
+    <h1>Estudio de avatares 🎨</h1>
+    <p>Mezcla piel, pelo, ojos, ropa y más. <strong>Todas las piezas son gratis</strong>{" "}
+      y puedes guardar <strong>todos los avatares que quieras</strong>, sin límite.</p>
+  </div>
+
+  <div class="creator">
+    <div class="card">
+      <div id="preview"></div>
+      <input class="name-input" id="avatar-name" maxlength="24" placeholder="Nombre del avatar" />
+      <div class="actions-row">
+        <button class="btn" id="save-btn">Guardar</button>
+        <button class="btn secondary" id="random-btn">Sorpréndeme 🎲</button>
+      </div>
+      <div class="actions-row" style="margin-top:8px">
+        <button class="btn secondary" id="download-btn">Descargar SVG</button>
+        <button class="btn pink hidden" id="cancel-edit">Cancelar edición</button>
+      </div>
+      <p style="margin:12px 0 0; color:#6f6890; font-size:.85rem">
+        Llevas <strong id="count">0</strong> avatares creados.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="tabs" id="tabs">
+        {CATEGORIES.map((c, i) => (
+          <button class:list={['tab', { active: i === 0 }]} data-cat={c.id}>{c.label}</button>
+        ))}
+      </div>
+      <div class="pieces" id="pieces"></div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Mis avatares</h2>
+  <div class="gallery-grid" id="gallery"></div>
+  <p id="gallery-empty" class="page-sub" style="color:#6f6890">Todavía no has guardado ninguno en esta visita. ¡Prueba el botón Guardar!</p>
+</Layout>
+
+<script>
+  import { CATEGORIES, PIECES, avatarSVG, DEFAULT_EQUIPPED, type CategoryId } from '../lib/avatar';
+  import { loadState, saveState, type Avatar } from '../lib/storage';
+
+  const state = loadState();
+  const params = new URLSearchParams(location.search);
+  const editingId = params.get('editar');
+
+  let equipped: Record<string, string> = { ...DEFAULT_EQUIPPED };
+  let activeCat: CategoryId = 'skin';
+
+  const preview = document.getElementById('preview')!;
+  const piecesEl = document.getElementById('pieces')!;
+  const galleryEl = document.getElementById('gallery')!;
+  const emptyEl = document.getElementById('gallery-empty')!;
+  const nameInput = document.getElementById('avatar-name') as HTMLInputElement;
+  const countEl = document.getElementById('count')!;
+  const cancelBtn = document.getElementById('cancel-edit')!;
+
+  // Si venimos con ?editar=id, cargamos ese avatar.
+  if (editingId) {
+    const found = state.avatars.find((a) => a.id === editingId);
+    if (found) {
+      equipped = { ...DEFAULT_EQUIPPED, ...found.parts };
+      nameInput.value = found.name;
+      cancelBtn.classList.remove('hidden');
+    }
+  }
+
+  function toast(msg: string) {
+    document.querySelector('.toast')?.remove();
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2200);
+  }
+
+  function renderPreview() { preview.innerHTML = avatarSVG(equipped); }
+
+  function renderPieces() {
+    piecesEl.innerHTML = '';
+    for (const piece of PIECES[activeCat]) {
+      const on = equipped[activeCat] === piece.id;
+      const card = document.createElement('div');
+      card.className = 'piece' + (on ? ' on' : '');
+      card.innerHTML = avatarSVG({ ...equipped, [activeCat]: piece.id });
+      const name = document.createElement('div');
+      name.className = 'piece-name';
+      name.textContent = piece.name;
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (on ? ' secondary' : '');
+      btn.textContent = on ? 'Puesto' : 'Poner';
+      btn.disabled = on;
+      btn.addEventListener('click', () => {
+        equipped[activeCat] = piece.id;
+        renderPreview();
+        renderPieces();
+      });
+      card.append(name, btn);
+      piecesEl.appendChild(card);
+    }
+  }
+
+  function renderGallery() {
+    galleryEl.innerHTML = '';
+    countEl.textContent = String(state.avatars.length);
+    emptyEl.classList.toggle('hidden', state.avatars.length > 0);
+    for (const av of [...state.avatars].reverse()) {
+      const card = document.createElement('div');
+      card.className = 'avatar-card';
+      card.innerHTML = avatarSVG(av.parts, av.name);
+      const h = document.createElement('h3');
+      h.textContent = av.name;
+      const acts = document.createElement('div');
+      acts.className = 'mini-actions';
+      const edit = document.createElement('a');
+      edit.href = `/estudio?editar=${av.id}`;
+      edit.textContent = 'Editar';
+      const put = document.createElement('button');
+      put.textContent = 'Al mundo';
+      put.addEventListener('click', () => { location.href = '/mundo/casa?invitar=' + av.id; });
+      const del = document.createElement('button');
+      del.className = 'danger';
+      del.textContent = 'Borrar';
+      del.addEventListener('click', () => {
+        if (state.avatars.length <= 1) { alert('¡Guarda al menos un avatar!'); return; }
+        if (!confirm(`¿Borrar «${av.name}»?`)) return;
+        state.avatars = state.avatars.filter((a) => a.id !== av.id);
+        saveState(state);
+        renderGallery();
+      });
+      acts.append(edit, put, del);
+      card.append(h, acts);
+      galleryEl.appendChild(card);
+    }
+  }
+
+  document.getElementById('save-btn')!.addEventListener('click', () => {
+    const name = nameInput.value.trim() || `Mimi ${state.avatars.length + 1}`;
+    if (editingId && state.avatars.some((a) => a.id === editingId)) {
+      const av = state.avatars.find((a) => a.id === editingId) as Avatar;
+      av.name = name;
+      av.parts = { ...equipped };
+      saveState(state);
+      toast('Avatar actualizado 💾');
+      history.replaceState(null, '', '/estudio');
+      cancelBtn.classList.add('hidden');
+    } else {
+      state.avatars.push({ id: crypto.randomUUID(), name, parts: { ...equipped }, createdAt: Date.now() });
+      saveState(state);
+      toast(`¡${name} guardado! Puedes crear otro más 🎉`);
+      nameInput.value = '';
+    }
+    renderGallery();
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    equipped = { ...DEFAULT_EQUIPPED };
+    nameInput.value = '';
+    cancelBtn.classList.add('hidden');
+    history.replaceState(null, '', '/estudio');
+    renderPreview();
+    renderPieces();
+  });
+
+  document.getElementById('random-btn')!.addEventListener('click', () => {
+    for (const c of CATEGORIES) {
+      const list = PIECES[c.id];
+      equipped[c.id] = list[Math.floor(Math.random() * list.length)].id;
+    }
+    renderPreview();
+    renderPieces();
+  });
+
+  document.getElementById('download-btn')!.addEventListener('click', () => {
+    const svg = avatarSVG(equipped, nameInput.value || 'avatar');
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(nameInput.value || 'mimiword-avatar').replace(/\s+/g, '-')}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      activeCat = tab.dataset.cat as CategoryId;
+      renderPieces();
+    });
+  });
+
+  renderPreview();
+  renderPieces();
+  renderGallery();
+</script>

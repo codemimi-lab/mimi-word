@@ -1,0 +1,128 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { LOCATIONS } from '../lib/world';
+import { avatarSVG } from '../lib/avatar';
+---
+<Layout>
+  <section class="hero">
+    <span class="badge-free">100% gratis · sin pagos</span>
+    <h1>Bienvenido a Mimi Word 🌍</h1>
+    <p>
+      Crea <strong>todos los avatares que quieras</strong> (¡sin límite!) y llévalos a
+      vivir historias por un mundo lleno de lugares. Todo se guarda en tu dispositivo.
+    </p>
+    <div class="actions-row" style="justify-content:center; margin-top:14px">
+      <a class="btn" href="/estudio">Crear un avatar ✨</a>
+      <a class="btn secondary" href="/mundo/casa">Explorar el mundo 🗺️</a>
+    </div>
+  </section>
+
+  <h2 class="section-title">Los lugares del mundo</h2>
+  <div class="map-grid">
+    {LOCATIONS.map((loc) => (
+      <a class="place" href={`/mundo/${loc.id}`}>
+        <span class="tag">GRATIS</span>
+        <div class="thumb">
+          <svg viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" set:html={loc.art} />
+        </div>
+        <div class="place-body">
+          <h3>{loc.emoji} {loc.name}</h3>
+          <p>{loc.blurb}</p>
+        </div>
+      </a>
+    ))}
+  </div>
+
+  <h2 class="section-title">Tu familia de avatares</h2>
+  <div class="card">
+    <div id="my-avatars" class="gallery-grid"></div>
+    <p class="page-sub hidden" id="no-avatars">Todavía no tienes avatares. ¡Crea el primero!</p>
+    <div class="actions-row" style="margin-top:14px">
+      <a class="btn secondary" href="/estudio">Añadir más avatares ➕</a>
+      <button class="btn pink" id="export-btn">Exportar mis avatares</button>
+      <label class="btn pink" style="cursor:pointer">Importar<input type="file" id="import-file" accept="application/json" class="hidden" /></label>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { LOCATIONS } from '../lib/world';
+  import { avatarSVG, PIECES } from '../lib/avatar';
+  import { loadState, saveState, refreshHearts, type Avatar } from '../lib/storage';
+
+  const state = loadState();
+  refreshHearts(state.hearts);
+
+  // ---- vista previa de la familia ----
+  const wrap = document.getElementById('my-avatars')!;
+  const empty = document.getElementById('no-avatars')!;
+  function renderFamily() {
+    wrap.innerHTML = '';
+    empty.classList.toggle('hidden', state.avatars.length > 0);
+    for (const av of state.avatars) {
+      const card = document.createElement('div');
+      card.className = 'avatar-card';
+      card.innerHTML = avatarSVG(av.parts, av.name);
+      const h = document.createElement('h3');
+      h.textContent = av.name;
+      const acts = document.createElement('div');
+      acts.className = 'mini-actions';
+      const edit = document.createElement('a');
+      edit.href = `/estudio?editar=${av.id}`;
+      edit.textContent = 'Editar';
+      const del = document.createElement('button');
+      del.className = 'danger';
+      del.textContent = 'Borrar';
+      del.addEventListener('click', () => {
+        if (state.avatars.length <= 1) { alert('¡Guarda al menos un avatar primero!'); return; }
+        if (!confirm(`¿Borrar «${av.name}»?`)) return;
+        state.avatars = state.avatars.filter((a) => a.id !== av.id);
+        saveState(state);
+        renderFamily();
+      });
+      acts.append(edit, del);
+      card.append(h, acts);
+      wrap.appendChild(card);
+    }
+  }
+  renderFamily();
+
+  // ---- exportar / importar (para no perder la galería nunca) ----
+  document.getElementById('export-btn')!.addEventListener('click', () => {
+    const data = JSON.stringify({ app: 'mimiword', avatars: state.avatars }, null, 2);
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mimiword-avatares.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  const file = document.getElementById('import-file') as HTMLInputElement;
+  file.addEventListener('change', () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    f.text().then((t) => {
+      try {
+        const parsed = JSON.parse(t);
+        const list: Avatar[] = Array.isArray(parsed.avatars) ? parsed.avatars : [];
+        let added = 0;
+        for (const av of list) {
+          if (av && typeof av.name === 'string' && av.parts) {
+            const id = crypto.randomUUID();
+            state.avatars.push({ id, name: av.name, parts: { ...av.parts }, createdAt: Date.now() });
+            // heredar piezas de categorías desconocidas: se ignoran solas al render
+            Object.keys(av.parts).forEach((k) => { if (!PIECES[k as keyof typeof PIECES]) delete (state.avatars.at(-1) as Avatar).parts[k]; });
+            added++;
+          }
+        }
+        saveState(state);
+        renderFamily();
+        alert(`${added} avatares importados 🎉`);
+      } catch {
+        alert('Ese archivo no es válido 😕');
+      }
+      file.value = '';
+    });
+  });
+</script>

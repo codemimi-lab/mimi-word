@@ -1,0 +1,49 @@
+---
+import '../styles/global.css';
+
+// El total de corazones reales los escribe un script del navegador
+// (localStorage solo existe en el cliente). Aquí va un 0 de reserva.
+const current = Astro.url.pathname.replace(/\/index$/, '').replace(/\/$/, '') || '/';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="Mimi Word: crea todos los avatares que quieras, gratis, y juega con ellos en un mundo lleno de lugares." />
+    <meta name="theme-color" content="#7c5cff" />
+    <title>Mimi Word · crea y vive con tus avatares</title>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="/">
+        <span class="brand-emoji" aria-hidden="true">🌍</span>
+        <span class="brand-name">Mimi Word</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/" class:list={[{ active: current === '/' }]}>Mundo</a>
+        <a href="/estudio" class:list={[{ active: current.startsWith('/estudio') }]}>Crear avatar</a>
+        <a href="/como-jugar" class:list={[{ active: current.startsWith('/como-jugar') }]}>Ayuda</a>
+        <span class="heart-pill" title="Corazones ganados jugando">
+          <span aria-hidden="true">💗</span>
+          <span data-hearts>0</span>
+        </span>
+      </nav>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer>
+      Mimi Word · gratis de verdad · sin límites de avatares · <a href="/como-jugar">cómo se juega</a>
+    </footer>
+  </body>
+</html>
+
+<script>
+  import { loadState, refreshHearts } from '../lib/storage';
+  refreshHearts(loadState().hearts);
+</script>

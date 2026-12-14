@@ -1,0 +1,215 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { LOCATIONS, hotspotMarker } from '../../lib/world';
+
+export function getStaticPaths() {
+  return LOCATIONS.map((loc) => ({ params: { lugar: loc.id }, props: { loc } }));
+}
+const { loc } = Astro.props;
+
+// Datos que necesita el script del cliente (sin re-dibujar todo aquí).
+const clientData = {
+  id: loc.id,
+  name: loc.name,
+  slots: loc.slots,
+  hotspots: loc.hotspots.map((h) => ({ id: h.id, label: h.label, msgs: h.msgs })),
+};
+---
+<Layout>
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px">
+    <a class="btn secondary" href="/">← Mundo</a>
+    <h1 style="margin:0">{loc.emoji} {loc.name}</h1>
+    <button class="btn pink" id="clear-btn">Vaciar escena 🧹</button>
+  </div>
+
+  <div class="scene-wrap">
+    <svg class="scene" id="scene" viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg">
+      <g set:html={loc.art} />
+      <g id="placed"></g>
+      <g id="hotspots" set:html={loc.hotspots.map(hotspotMarker).join('')} />
+      <g id="bubbles"></g>
+    </svg>
+  </div>
+
+  <p style="color:#6f6890; margin:10px 4px">
+    👇 Toca a un avatar de abajo para **ponerlo o quitarlo** de la escena.
+    Toca los <strong>puntos morados</strong> del dibujo para interactuar con los objetos.
+  </p>
+  <div class="dock" id="dock"></div>
+
+  <script type="application/json" id="loc-data" set:html={JSON.stringify(clientData)}></script>
+</Layout>
+
+<script>
+  import { avatarInner, avatarSVG, newUid } from '../../lib/avatar';
+  import { loadState, saveState, refreshHearts } from '../../lib/storage';
+
+  const LOC = JSON.parse(document.getElementById('loc-data')!.textContent!);
+  const state = loadState();
+  refreshHearts(state.hearts);
+
+  const placedLayer = document.getElementById('placed')!;
+  const bubblesLayer = document.getElementById('bubbles')!;
+  const dockEl = document.getElementById('dock')!;
+  const sceneSvg = document.getElementById('scene')!;
+  const MAX = LOC.slots.length as number;
+
+  const REACTIONS = [
+    '💕 ¡Me lo paso genial aquí!',
+    '🤳 ¿Nos hacemos una foto?',
+    '🎶 La la la~',
+    '🫧 ¡Riiisaaas!',
+    '🌟 Este es mi sitio favorito.',
+  ];
+
+  let placed: string[] = (state.placements[LOC.id] ?? []).filter((id) =>
+    state.avatars.some((a) => a.id === id),
+  );
+
+  // Traer a un avatar desde el estudio ("Al mundo")
+  const invitar = new URLSearchParams(location.search).get('invitar');
+  if (invitar && state.avatars.some((a) => a.id === invitar) && !placed.includes(invitar) && placed.length < MAX) {
+    placed.push(invitar);
+  }
+  persist();
+
+  function persist() {
+    state.placements[LOC.id] = placed;
+    saveState(state);
+  }
+
+  function toast(msg: string) {
+    document.querySelector('.toast')?.remove();
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2300);
+  }
+
+  function heartBurst(x: number, y: number) {
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement('span');
+      s.className = 'heart-fx';
+      s.textContent = ['💗', '💖', '✨'][i % 3];
+      s.style.left = `${x - 10 + i * 12}px`;
+      s.style.top = `${y - 20}px`;
+      s.style.fontSize = `${20 + i * 4}px`;
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 1000);
+    }
+  }
+
+  function addHeart() {
+    state.hearts += 1;
+    saveState(state);
+    refreshHearts(state.hearts);
+  }
+
+  function bubbleAt(index: number, text: string) {
+    const slot = LOC.slots[index];
+    if (!slot) return;
+    const headY = slot.y - 108 * slot.s;
+    const w = Math.min(300, text.length * 7 + 26);
+    const cx = Math.max(10 + w / 2, Math.min(470 - w / 2, slot.x));
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.innerHTML = `
+      <rect x="${cx - w / 2}" y="${headY - 52}" width="${w}" height="34" rx="14" fill="#fff" stroke="#3a2f4a" stroke-width="2.5"/>
+      <path d="M${cx - 7} ${headY - 18} L${cx} ${headY - 8} L${cx + 7} ${headY - 18} Z" fill="#fff" stroke="#3a2f4a" stroke-width="2.5"/>
+      <text class="speech" x="${cx}" y="${headY - 30}" font-size="14" text-anchor="middle" fill="#3b3552">${text}</text>`;
+    bubblesLayer.appendChild(g);
+    setTimeout(() => g.remove(), 2400);
+  }
+
+  function renderPlaced() {
+    placedLayer.innerHTML = placed
+      .map((id, i) => {
+        const av = state.avatars.find((a) => a.id === id)!;
+        const slot = LOC.slots[i];
+        const tx = slot.x - 100 * slot.s;
+        const ty = slot.y - 200 * slot.s;
+        return `<g class="placed" data-i="${i}" transform="translate(${tx} ${ty}) scale(${slot.s})" role="button" tabindex="0" aria-label="${av.name}">${avatarInner(av.parts, newUid(), false)}</g>`;
+      })
+      .join('');
+  }
+
+  function renderDock() {
+    dockEl.innerHTML = '';
+    for (const av of state.avatars) {
+      const inScene = placed.includes(av.id);
+      const wrap = document.createElement('div');
+      wrap.className = 'dock-av';
+      const btn = document.createElement('button');
+      btn.className = inScene ? 'on' : '';
+      btn.innerHTML = avatarSVG(av.parts, av.name);
+      btn.title = inScene ? 'Quitar de la escena' : 'Poner en la escena';
+      const label = document.createElement('span');
+      label.textContent = inScene ? '✔ ' + av.name : av.name;
+      btn.addEventListener('click', () => {
+        if (inScene) {
+          placed = placed.filter((p) => p !== av.id);
+        } else {
+          if (placed.length >= MAX) { toast(`La escena está llena (${MAX}). Quita a alguien primero 🙂`); return; }
+          placed.push(av.id);
+          addHeart();
+          const r = sceneSvg.getBoundingClientRect();
+          const slot = LOC.slots[placed.length - 1];
+          heartBurst(r.left + (slot.x / 480) * r.width, r.top + ((slot.y - 80 * slot.s) / 320) * r.height);
+        }
+        persist();
+        renderPlaced();
+        renderDock();
+      });
+      wrap.append(btn, label);
+      dockEl.appendChild(wrap);
+    }
+    const add = document.createElement('a');
+    add.className = 'add';
+    add.href = '/estudio';
+    add.textContent = '+';
+    add.title = 'Crear otro avatar (¡sin límite!)';
+    dockEl.appendChild(add);
+  }
+
+  // ---- interacciones ----
+  placedLayer.addEventListener('click', (e) => {
+    const g = (e.target as Element).closest('.placed');
+    if (!g) return;
+    const i = Number(g.getAttribute('data-i'));
+    const r = sceneSvg.getBoundingClientRect();
+    heartBurst(r.left + (LOC.slots[i].x / 480) * r.width, r.top + ((LOC.slots[i].y - 120 * LOC.slots[i].s) / 320) * r.height);
+    bubbleAt(i, REACTIONS[Math.floor(Math.random() * REACTIONS.length)]);
+    addHeart();
+  });
+
+  const hotspotsLayer = document.getElementById('hotspots')!;
+  function onHotspot(h: HTMLElement, e?: PointerEvent) {
+    const data = LOC.hotspots.find((x: { id: string }) => x.id === h.dataset.id);
+    if (!data) return;
+    const msg = data.msgs[Math.floor(Math.random() * data.msgs.length)];
+    toast(`${data.label}: ${msg}`);
+    if (placed.length > 0) bubbleAt(Math.floor(Math.random() * placed.length), msg);
+    if (e) heartBurst(e.clientX, e.clientY);
+    addHeart();
+  }
+  hotspotsLayer.addEventListener('click', (e) => {
+    const g = (e.target as Element).closest('.hs') as HTMLElement | null;
+    if (g) onHotspot(g, e as PointerEvent);
+  });
+  hotspotsLayer.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const g = (e.target as Element).closest('.hs') as HTMLElement | null;
+    if (g) { e.preventDefault(); onHotspot(g); }
+  });
+
+  document.getElementById('clear-btn')!.addEventListener('click', () => {
+    placed = [];
+    persist();
+    renderPlaced();
+    renderDock();
+    toast('Escena vaciada. ¡Llévalos a otro lugar! 🧹');
+  });
+
+  renderPlaced();
+  renderDock();
+</script>
