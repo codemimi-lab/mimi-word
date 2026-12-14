@@ -2,7 +2,7 @@
 // Clave SIN dos puntos a propósito: un patrón "clave:valor" puede ser
 // confundido por filtros de secretos y corromper el texto del archivo.
 
-const KEY = 'mimiword-save-v2'
+const KEY = 'mimiword-save-v3'
 
 export interface Avatar {
   id: string
@@ -11,12 +11,22 @@ export interface Avatar {
   createdAt: number
 }
 
+// Colocación dentro de una escena: id + posición (si se arrastró)
+export interface Placement {
+  id: string
+  x?: number
+  y?: number
+}
+
 export interface GameState {
-  version: 2
+  version: 3
   avatars: Avatar[]
   hearts: number
-  placements: Record<string, string[]>
-  seenIntro: boolean
+  placements: Record<string, Placement[]>
+  visited: string[]
+  interactions: number
+  photos: number
+  claimed: string[]
 }
 
 function starterAvatar(): Avatar {
@@ -38,11 +48,14 @@ function starterAvatar(): Avatar {
 
 function defaultState(): GameState {
   return {
-    version: 2,
+    version: 3,
     avatars: [starterAvatar()],
     hearts: 0,
     placements: {},
-    seenIntro: false,
+    visited: [],
+    interactions: 0,
+    photos: 0,
+    claimed: [],
   }
 }
 
@@ -55,18 +68,22 @@ export function loadState(): GameState {
       return base
     }
     const s = JSON.parse(raw) as Partial<GameState>
-    if (s.version !== 2 || !Array.isArray(s.avatars)) {
-      // versión antigua o dato corrupto: empezamos limpio de la nueva vida
-      saveState(base)
-      return base
+    const out = { ...base, ...s, version: 3 as const }
+    if (!Array.isArray(out.avatars) || out.avatars.length === 0) out.avatars = base.avatars
+    if (!out.placements || typeof out.placements !== 'object') out.placements = {}
+    // migración v2 -> v3: colocaciones eran lista de ids
+    for (const k of Object.keys(out.placements)) {
+      const arr = out.placements[k] as unknown as Array<string | Placement>
+      out.placements[k] = (arr ?? []).map((p) =>
+        typeof p === 'string' ? { id: p } : { id: p.id, x: p.x, y: p.y },
+      )
     }
-    return {
-      version: 2,
-      avatars: s.avatars.length ? s.avatars : base.avatars,
-      hearts: typeof s.hearts === 'number' ? s.hearts : 0,
-      placements: s.placements && typeof s.placements === 'object' ? s.placements : {},
-      seenIntro: !!s.seenIntro,
-    }
+    if (!Array.isArray(out.visited)) out.visited = []
+    if (!Array.isArray(out.claimed)) out.claimed = []
+    if (typeof out.interactions !== 'number') out.interactions = 0
+    if (typeof out.photos !== 'number') out.photos = 0
+    if (typeof out.hearts !== 'number') out.hearts = 0
+    return out
   } catch {
     return base
   }
@@ -82,6 +99,9 @@ export function saveState(s: GameState): void {
 
 // Actualiza los contadores de corazones visibles
 export function refreshHearts(hearts: number): void {
-  document.querySelectorAll<HTMLElement>('[data-hearts]')
-    .forEach((el) => { el.textContent = String(hearts) })
+  document
+    .querySelectorAll<HTMLElement>('[data-hearts]')
+    .forEach((el) => {
+      el.textContent = String(hearts)
+    })
 }

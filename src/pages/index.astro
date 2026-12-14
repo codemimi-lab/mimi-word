@@ -33,6 +33,11 @@ import { avatarSVG } from '../lib/avatar';
     ))}
   </div>
 
+  <h2 class="section-title">Misiones de la ciudad 🎯</h2>
+  <div class="card">
+    <div id="missions" class="tips" style="list-style:none; padding-left:2px"></div>
+  </div>
+
   <h2 class="section-title">Tu familia de avatares</h2>
   <div class="card">
     <div id="my-avatars" class="gallery-grid"></div>
@@ -46,12 +51,61 @@ import { avatarSVG } from '../lib/avatar';
 </Layout>
 
 <script>
-  import { LOCATIONS } from '../lib/world';
   import { avatarSVG, PIECES } from '../lib/avatar';
+  import { LOCATIONS } from '../lib/world';
   import { loadState, saveState, refreshHearts, type Avatar } from '../lib/storage';
 
   const state = loadState();
   refreshHearts(state.hearts);
+
+  // ---- misiones tipo quests ---
+  const MISSIONS = [
+    { id: 'crear2', text: 'Crea 2 avatares', goal: 2, get: () => state.avatars.length, reward: 10 },
+    { id: 'fotos', text: 'Haz 1 foto con el modo 📸', goal: 1, get: () => state.photos, reward: 10 },
+    { id: 'visitar4', text: 'Visita 4 lugares del mundo', goal: 4, get: () => state.visited.length, reward: 10 },
+    { id: 'tocar15', text: 'Interactúa con objetos 15 veces', goal: 15, get: () => state.interactions, reward: 10 },
+    { id: 'crear5', text: 'Crea 5 avatares', goal: 5, get: () => state.avatars.length, reward: 15 },
+    { id: 'tour', text: `Visita los ${LOCATIONS.length} lugares`, goal: LOCATIONS.length, get: () => state.visited.length, reward: 25 },
+  ];
+
+  const missionsEl = document.getElementById('missions')!;
+  function renderMissions() {
+    missionsEl.innerHTML = '';
+    for (const m of MISSIONS) {
+      const val = Math.min(m.get(), m.goal);
+      const done = val >= m.goal;
+      const claimed = state.claimed.includes(m.id);
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap';
+      row.innerHTML = `
+        <strong style="min-width:220px">${done ? '✅' : '🎯'} ${m.text}</strong>
+        <span style="flex:1;min-width:120px;background:#f1edff;border-radius:999px;height:12px;position:relative;overflow:hidden">
+          <span style="position:absolute;inset:0;width:${(val / m.goal) * 100}%;background:#34c77b;border-radius:999px"></span>
+        </span>
+        <span style="font-weight:800;font-size:.85rem">${val}/${m.goal}</span>`;
+      if (done && !claimed) {
+        const b = document.createElement('button');
+        b.className = 'btn pink';
+        b.style.cssText = 'padding:6px 12px';
+        b.textContent = `Canjear +${m.reward} 💗`;
+        b.addEventListener('click', () => {
+          state.claimed.push(m.id);
+          state.hearts += m.reward;
+          saveState(state);
+          refreshHearts(state.hearts);
+          renderMissions();
+        });
+        row.appendChild(b);
+      } else if (claimed) {
+        const s = document.createElement('span');
+        s.style.cssText = 'font-weight:800;color:#177a4c;font-size:.85rem';
+        s.textContent = `+${m.reward} 💗`;
+        row.appendChild(s);
+      }
+      missionsEl.appendChild(row);
+    }
+  }
+  renderMissions();
 
   // ---- vista previa de la familia ----
   const wrap = document.getElementById('my-avatars')!;

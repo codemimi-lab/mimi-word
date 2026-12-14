@@ -187,6 +187,104 @@ export const LOCATIONS: Location[] = [
       { x: 410, y: 214, s: 0.82 },
     ],
   },
+  {
+    id: 'centro',
+    name: 'Centro Comercial',
+    emoji: '🛍️',
+    blurb: 'Ropa nueva, escalera mecánica y comida rica.',
+    accent: '#f58ac8',
+    art: `
+      <rect width="480" height="320" fill="#fdeaf4"/>
+      ${FLOOR('#e8d3e0')}
+      <rect x="30" y="60" width="180" height="120" rx="8" fill="#fff" stroke="#e0a8c8" stroke-width="5"/>
+      <rect x="45" y="45" width="150" height="24" rx="10" fill="#ff8fb1"/>
+      <line x1="70" y1="80" x2="70" y2="170" stroke="#d9d4ea" stroke-width="4"/>
+      <rect x="88" y="84" width="30" height="40" rx="4" fill="#6bdcff" transform="rotate(-4 103 104)"/>
+      <rect x="130" y="88" width="30" height="40" rx="4" fill="#ffd45e" transform="rotate(5 145 108)"/>
+      <rect x="100" y="132" width="30" height="40" rx="4" fill="#8fd0a0"/>
+      <path d="M250 180 L390 90" stroke="#c9c7d8" stroke-width="26" stroke-linecap="round"/>
+      <path d="M258 176 L382 96" stroke="#9a96b5" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
+      <circle cx="410" cy="130" r="44" fill="#fff" stroke="#e0a8c8" stroke-width="5"/>
+      <path d="M390 130 a20 20 0 0 1 40 0 l-20 14 Z" fill="#f5b942"/>
+      <rect x="380" y="118" width="60" height="8" rx="4" fill="#d16b4a"/>`,
+    hotspots: [
+      { id: 'ropa', x: 120, y: 115, r: 42, label: 'Ropero', msgs: ['👗 ¡Te pruebas el vestido azul!', '🧥 Esa chaqueta te queda genial.', '🎽 Te llevas tres camisetas de colores.'] },
+      { id: 'escalon', x: 320, y: 135, r: 34, label: 'Escalera', msgs: ['🛗 Subes a la primera planta.', '🌀 ¡La escalera va rapidísimo!', '👋 Saludas desde arriba a tu familia.'] },
+      { id: 'comida', x: 410, y: 130, r: 30, label: 'Pizzeria', msgs: ['🍕 ¡Una porción gigante de queso!', '🍦 De postre: helado de fresa.', '🥤 Y un refresco bien fresquito.'] },
+      { id: 'vitrina', x: 55, y: 57, r: 20, label: 'Letrero', msgs: ['✨ "Hoy: día de caprichos", dice el cartel.', '🎈 Hay globos de colores en la puerta.', '📣 ¡Ofertas de risa: todo cuesta corazones!'] },
+    ],
+    slots: [
+      { x: 110, y: 218, s: 0.86 },
+      { x: 245, y: 250, s: 0.92 },
+      { x: 400, y: 218, s: 0.82 },
+    ],
+  },
+  {
+    id: 'hospital',
+    name: 'Hospital',
+    emoji: '🏥',
+    blurb: 'Cuida a tus avatares: camilla, farmacia y ambulancia.',
+    accent: '#7ec9f0',
+    art: `
+      <rect width="480" height="320" fill="#e8f4fb"/>
+      ${FLOOR('#cfdde8')}
+      <rect x="40" y="150" width="170" height="60" rx="10" fill="#fff" stroke="#a8c4d8" stroke-width="5"/>
+      <rect x="48" y="142" width="70" height="26" rx="8" fill="#ffd0d0"/>
+      <circle cx="120" cy="118" r="10" fill="#fff" stroke="#a8c4d8" stroke-width="3"/>
+      <line x1="120" y1="128" x2="120" y2="150" stroke="#a8c4d8" stroke-width="4"/>
+      <rect x="270" y="90" width="180" height="120" rx="16" fill="#ff6b6b" stroke="#d14a4a" stroke-width="5"/>
+      <circle cx="305" cy="215" r="17" fill="#333"/><circle cx="410" cy="215" r="17" fill="#333"/>
+      <rect x="290" y="110" width="60" height="34" rx="4" fill="#cfe8f7"/>
+      <rect x="360" y="104" width="70" height="44" rx="6" fill="#fff"/>
+      <path d="M395 110 v12 m-6 -6 h12" stroke="#ff6b6b" stroke-width="6" stroke-linecap="round"/>
+      <rect x="240" y="40" width="70" height="40" rx="6" fill="#fff" stroke="#a8c4d8" stroke-width="4"/>
+      <path d="M275 48 v14 m-7 -7 h14" stroke="#ff6b6b" stroke-width="6" stroke-linecap="round"/>`,
+    hotspots: [
+      { id: 'camilla', x: 125, y: 175, r: 40, label: 'Camilla', msgs: ['🩺 "Todo perfecto, ¡sanísimo!"', '🌡️fiebre... ¡cero! Te vas jugado.', '🍏 La doctora te regala una manzana.'] },
+      { id: 'ambulancia', x: 360, y: 150, r: 44, label: 'Ambulancia', msgs: ['🚑 ¡Fiu fiu! Demasiado divertido el viaje.', '🤒 Acompañas a tu amigo Mimi de urgencia.', '💨 El conductor hace sonar la sirena, ¡pum pum!'] },
+      { id: 'farmacia', x: 275, y: 60, r: 24, label: 'Farmacia', msgs: ['🍬 "Jarabe de fresa", dice la farmacéutica.', '🧸 Te dan un osito de valiente.', '💊 Pastillas de colores... ¿son caramelos?'] },
+      { id: 'luz', x: 120, y: 118, r: 16, label: 'Luz de control', msgs: ['🔦 Te miran los ojos con la lucecita.', '👁️ "Di treinta y tres", todo correcto.'] },
+    ],
+    slots: [
+      { x: 240, y: 252, s: 0.9 },
+      { x: 110, y: 232, s: 0.8 },
+      { x: 380, y: 252, s: 0.84 },
+    ],
+  },
+  {
+    id: 'mascotas',
+    name: 'Parque de Mascotas',
+    emoji: '🐶',
+    blurb: 'Perritos, gatitos y túneles de agilidad.',
+    accent: '#a0d46a',
+    art: `
+      <defs><linearGradient id="pet-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7f0ff"/><stop offset="1" stop-color="#eefbe9"/></linearGradient></defs>
+      <rect width="480" height="320" fill="url(#pet-sky)"/>
+      <rect x="0" y="228" width="480" height="92" fill="#93d47f"/>
+      <rect x="20" y="200" width="120" height="16" rx="8" fill="#b5793f"/>
+      <rect x="26" y="216" width="10" height="30" fill="#8a5a2c"/>
+      <rect x="118" y="216" width="10" height="30" fill="#8a5a2c"/>
+      <circle cx="70" cy="184" r="14" fill="#f5b942"/>
+      <circle cx="58" cy="172" r="6" fill="#f5b942"/><circle cx="82" cy="172" r="6" fill="#f5b942"/>
+      <circle cx="92" cy="188" r="6" fill="#f5b942"/>
+      <ellipse cx="250" cy="205" rx="46" ry="26" fill="#ff8f5c"/>
+      <ellipse cx="250" cy="205" rx="34" ry="18" fill="#5a3a2c"/>
+      <ellipse cx="390" cy="200" rx="40" ry="16" fill="#a8b7c9"/>
+      <path d="M372 190 q18 -34 36 0 q-6 -26 -18 -26 q-12 0 -18 26Z" fill="#a8b7c9"/>
+      <circle cx="330" cy="252" r="14" fill="#ff6b6b" stroke="#fff" stroke-width="4"/>
+      <path d="M430 250 q10 -26 24 0Z" fill="#6bb383"/>`,
+    hotspots: [
+      { id: 'perrito', x: 70, y: 186, r: 34, label: 'Perrito', msgs: ['🐕 ¡El golden te trae la pelota!', '🦴 Le das una galleta y mueve la cola.', '🐾 Te lame la cara de agradecido.'] },
+      { id: 'tunel', x: 250, y: 200, r: 32, label: 'Túnel', msgs: ['🌀 Tu perrito cruza el túnel a toda velocidad.', '🏁 ¡Récord de agilidad!', '🙈 Se esconde y espera que lo busques.'] },
+      { id: 'fuente', x: 390, y: 186, r: 26, label: 'Fuente', msgs: ['💦 Todos a beber agua fresquita.', '🌊 Juegas con el chorrito... te mojas.', '🐱 Un gato bebe elegante, sin salpicar.'] },
+      { id: 'pelota', x: 330, y: 252, r: 18, label: 'Pelota', msgs: ['⚽ Lanzas lejos: ¡todos corriendo!', '🎉 ¡Tu perrito la atrapa en el aire!', '🥎 La pelota rueda hasta el arenero.'] },
+    ],
+    slots: [
+      { x: 150, y: 256, s: 0.88 },
+      { x: 300, y: 260, s: 0.92 },
+      { x: 430, y: 256, s: 0.82 },
+    ],
+  },
 ]
 
 export function locationById(id: string): Location | undefined {
