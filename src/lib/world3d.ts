@@ -64,7 +64,148 @@ const tree = (x: number, z: number): Prop[] => [
 
 const flower = (x: number, z: number, c: string): Prop => ({ kind: 'sphere', args: [0.35], color: c, pos: [x, 0.35, z] });
 
+// ---------- helpers de ciudad ----------
+const lamp = (x: number, z: number): Prop[] => [
+  { kind: 'cyl', args: [0.09, 0.12, 3.2], color: '#3a2f4a', pos: [x, 1.6, z] },
+  { kind: 'sphere', args: [0.28], color: '#ffe9a0', pos: [x, 3.35, z] },
+];
+const bench = (x: number, z: number, r = 0): Prop[] => [
+  { kind: 'box', args: [1.6, 0.16, 0.6], color: '#b5793f', pos: [x, 0.55, z], rot: [0, r, 0] },
+  { kind: 'box', args: [1.6, 0.6, 0.14], color: '#b5793f', pos: [x, 0.9, z - 0.24], rot: [0, r, 0] },
+];
+const streetTree = (x: number, z: number): Prop[] => [
+  { kind: 'cyl', args: [0.24, 0.3, 1.5], color: '#a06a3a', pos: [x, 0.85, z] },
+  { kind: 'sphere', args: [1.15], color: '#57a860', pos: [x, 2.6, z] },
+];
+const car = (x: number, z: number, c: string): Prop[] => [
+  { kind: 'box', args: [2.6, 0.7, 1.4], color: c, pos: [x, 0.6, z] },
+  { kind: 'box', args: [1.4, 0.6, 1.3], color: '#d9e8f4', pos: [x - 0.2, 1.2, z] },
+  ...[[0.8, 0.5], [0.8, -0.5], [-0.9, 0.5], [-0.9, -0.5]].map(([wx, wz]): Prop => ({ kind: 'cyl', args: [0.32, 0.32, 0.2], color: '#2f2740', pos: [x + wx, 0.32, z + wz], rot: [Math.PI / 2, 0, 0] })),
+];
+const house = (x: number, z: number, w: number, h: number, d: number, wall: string, roof: string, name: string): Prop[] => [
+  { kind: 'box', args: [w, h, d], color: wall, pos: [x, h / 2, z], twoSided: true },
+  { kind: 'cone', args: [Math.max(w, d) * 0.76, h * 0.6], color: roof, pos: [x, h + h * 0.28, z], rot: [0, Math.PI / 4, 0] },
+  { kind: 'plane', args: [w * 0.22, h * 0.55], color: '#5a3a2c', pos: [x, h * 0.28, z + d / 2 + 0.06], trans: false },
+  ...[-0.3, 0.3].map((fx): Prop => ({ kind: 'plane', args: [w * 0.15, h * 0.24], color: '#9fd8ff', pos: [x + fx * w, h * 0.62, z + d / 2 + 0.06], trans: false })),
+  { kind: 'text', args: [36], color: '#5a4a3a', text: name, pos: [x, h + h * 0.9, z + d / 2] },
+];
+const flatBlock = (x: number, z: number, w: number, h: number, d: number, wall: string, name: string, extra: Prop[] = []): Prop[] => [
+  { kind: 'box', args: [w, h, d], color: wall, pos: [x, h / 2, z], twoSided: true },
+  { kind: 'box', args: [w + 0.6, 0.4, d + 0.6], color: '#f4f2ee', pos: [x, h + 0.2, z] },
+  { kind: 'plane', args: [w * 0.22, h * 0.5], color: '#5a3a2c', pos: [x, h * 0.25, z + d / 2 + 0.06], trans: false },
+  ...Array.from({ length: 3 }, (_, k): Prop => ({ kind: 'plane', args: [w * 0.18, h * 0.3], color: '#8fb8d8', pos: [x - w * 0.3 + k * w * 0.3, h * 0.62, z + d / 2 + 0.06], trans: false })),
+  { kind: 'text', args: [36], color: '#c94f4f', text: name, pos: [x, h + 1.1, z + d / 2] },
+  ...extra,
+];
+
 export const LOC3: Loc3[] = [
+    {
+    id: 'ciudad',
+    name: 'La Ciudad',
+    emoji: '🏙️',
+    sky: '#f2ece2',
+    ground: { w: 112, d: 84, color: '#93c98a' },
+    cam: [0, 44, 76],
+    lookAt: [0, 2, -2],
+    fog: [70, 200],
+    spawns: [[-4, 8], [4, 10], [0, 14]],
+    stations: [
+      { id: 'fuente', label: '⛲ Fuente', x: 6, z: 2.2, need: 'happy', boost: 26, anim: 'dance', msgs: ['⛲ ¡Bailas junto a la fuente!', '💦 El agua hace un arco bonito.', '🕊️ Las palomas aplauden (más o menos).'] },
+      { id: 'banco', label: '🪑 Banco', x: -3, z: 11, need: 'energy', boost: 20, anim: 'sit', msgs: ['🪑 Ves pasar los coches desde el banco.', '🍦 Pasa un heladero callejero.', '🌆 La ciudad es preciosa al atardecer.'] },
+    ],
+    exits: [
+      { label: '🏠 Mi Casa', x: -42, z: -11.5, to: 'casa' },
+      { label: '🏛️ Mansión', x: -28, z: -11.5, to: 'mansion' },
+      { label: '🎒 Escuela', x: -14, z: -11.5, to: 'colegio' },
+      { label: '💇 Pelu', x: -2, z: -11.5, to: 'pelu' },
+      { label: '🛍️ Centro', x: 11, z: -11.5, to: 'centro' },
+      { label: '🏥 Hospital', x: 25, z: -11.5, to: 'hospital' },
+      { label: '🐶 Mascotas', x: 41, z: -3.5, to: 'mascotas' },
+      { label: '🌳 Parque', x: -32, z: 19, to: 'parque' },
+      { label: '🏖️ Playa', x: 2, z: 25.5, to: 'playa' },
+    ],
+    npcs: [
+      { name: 'Prof. Sol', parts: { skin: 'moreno', hair: 'castano', eyes: 'normal', mouth: 'sonrisa', clothes: 'camiseta', accessory: 'gafas' }, x: -14, z: -6, wander: [[-16, -6], [-12, -5], [-14, -8]], msgs: ['🍎 "¡Cuidado con el paso de peatones!"', '📚 "Hoy toca dibujar la ciudad."'] },
+      { name: 'Enf. Ana', parts: { skin: 'claro', hair: 'castano', eyes: 'feliz', mouth: 'sonrisa', clothes: 'camiseta', accessory: 'gorroenf' }, x: 25, z: -6, wander: [[23, -6], [27, -5], [25, -8]], msgs: ['👩‍⚕️ "Pásate por el hospital si te duele algo."', '💊 "¡Sonríe, que senta bien!"'] },
+    ],
+    pets: [
+      { id: 'calle', name: 'Copito', color: '#fff', x: 6, z: 10, wander: [[6, 10], [-2, 9], [10, 13], [2, 15]], msgs: ['🐩 Copito pasea por la plaza.', '🎀 Su lazo se ve desde el otro lado de la calle.'] },
+    ],
+    props: [
+      // base y aceras
+      { kind: 'box', args: [114, 1, 86], color: '#d9cfbe', pos: [0, -0.5, 0] },
+      // CALLE principal este-oeste con medianera y pasos
+      { kind: 'box', args: [112, 0.14, 7], color: '#4a4a58', pos: [0, 0.07, -10] },
+      ...Array.from({ length: 15 }, (_, k): Prop => ({ kind: 'box', args: [2.4, 0.16, 0.4], color: '#f4f0e0', pos: [-52 + k * 7.5, 0.16, -10] })),
+      { kind: 'box', args: [7, 0.14, 30], color: '#4a4a58', pos: [6, 0.07, 6] },
+      ...Array.from({ length: 4 }, (_, k): Prop => ({ kind: 'box', args: [0.4, 0.16, 2.2], color: '#f4f0e0', pos: [6, 0.16, -3 + k * 2.6] })),
+      // plaza central con fuente
+      { kind: 'cyl', args: [9, 9.2, 0.12], color: '#e3ddd0', pos: [6, 0.07, 8] },
+      { kind: 'cyl', args: [3.2, 3.4, 0.6], color: '#cfe0ea', pos: [6, 0.3, 8] },
+      { kind: 'cyl', args: [2.7, 2.7, 0.12], color: '#5ab8e8', pos: [6, 0.62, 8] },
+      { kind: 'cyl', args: [0.4, 0.55, 1.7], color: '#a8c4d8', pos: [6, 1.4, 8] },
+      { kind: 'cyl', args: [1.2, 1, 0.3], color: '#cfe0ea', pos: [6, 2.3, 8] },
+      { kind: 'sphere', args: [0.4], color: '#bfeaff', pos: [6, 2.75, 8] },
+      ...bench(13.5, 8, -Math.PI / 2), ...bench(-1.5, 8, Math.PI / 2),
+      // EDIFICIOS DE LA FILA NORTE
+      ...house(-42, -16, 9, 5.6, 8, '#f0c8b0', '#a8543a', '🏠'),
+      { kind: 'box', args: [1.2, 2.4, 1.2], color: '#c98a70', pos: [-39.5, 7.6, -16] },
+      ...house(-28, -16.5, 11, 7, 9, '#f4efe4', '#c96f4a', '🏛️'),
+      { kind: 'cyl', args: [0.4, 0.45, 4.6], color: '#fffdf6', pos: [-31.5, 2.3, -11.6] },
+      { kind: 'cyl', args: [0.4, 0.45, 4.6], color: '#fffdf6', pos: [-24.5, 2.3, -11.6] },
+      { kind: 'box', args: [8, 0.6, 1.4], color: '#efe6d2', pos: [-28, 5.0, -11.9] },
+      ...house(-14, -16, 10, 6.4, 8, '#a85a4a', '#efe6d2', '🎒'),
+      ...flatBlock(-2, -16, 8, 5, 7, '#ffd9e8', '💇', [
+        { kind: 'box', args: [8.2, 0.9, 1.2], color: '#c9576b', pos: [-2, 3.6, -12.2] },
+        { kind: 'cyl', args: [0.35, 0.35, 1.6], color: '#f4f4f6', pos: [0.8, 0.8, -11.6], rot: [Math.PI / 2, 0, 0] },
+      ]),
+      ...flatBlock(11, -16.5, 10, 6.6, 8, '#e8e4da', '🛍️', [
+        { kind: 'box', args: [1.8, 4.6, 1], color: '#9a96a5', pos: [13.5, 2.3, -11.9], rot: [0.5, 0, 0] },
+      ]),
+      ...flatBlock(25, -16.5, 10, 7.2, 8, '#eef6fb', '🏥 H', [
+        { kind: 'box', args: [1.3, 0.45, 0.5], color: '#ff5c5c', pos: [25, 8.3, -12.4] },
+        { kind: 'box', args: [0.45, 1.3, 0.5], color: '#ff5c5c', pos: [25, 8.3, -12.4] },
+        { kind: 'box', args: [3, 0.14, 3], color: '#3a3a44', pos: [25, 7.55, -16.5] },
+        { kind: 'box', args: [1.6, 0.2, 0.45], color: '#fff', pos: [25, 7.7, -16.5] },
+        { kind: 'box', args: [0.45, 0.2, 1.6], color: '#fff', pos: [25, 7.7, -16.5] },
+      ]),
+      // zona mascotas (recinto) al este
+      { kind: 'box', args: [11, 0.1, 9], color: '#7ec86f', pos: [43, 0.06, -4] },
+      ...house(46, -6, 5, 3.4, 4, '#c9915a', '#7a8896', ''),
+      ...Array.from({ length: 8 }, (_, k): Prop => ({ kind: 'box', args: [0.16, 1.5, 0.16], color: '#c9915a', pos: [37.6 + k * 1.45, 0.75, 0.6] })),
+      { kind: 'box', args: [11, 0.14, 0.14], color: '#b5793f', pos: [43, 1.4, 0.6] },
+      // PARQUE suroeste
+      { kind: 'cyl', args: [12, 12.2, 0.1], color: '#7ec86f', pos: [-30, 0.06, 26] },
+      ...streetTree(-36, 22), ...streetTree(-24, 20), ...streetTree(-32, 31), ...streetTree(-22, 30),
+      ...house(-32, 26, 4, 2.6, 4, '#b8323c', '#f5b942', '🎠'),
+      ...bench(-27, 25, 0.4), ...bench(-35, 27, -0.5),
+      ...lamp(-30, 18),
+      // PLAYA sur: mar, arena y cabaña
+      { kind: 'box', args: [60, 0.08, 16], color: '#4aa8e0', pos: [-20, 0.05, 36] },
+      { kind: 'box', args: [60, 0.06, 5], color: '#f2dfa8', pos: [-20, 0.06, 26.5] },
+      ...house(-14, 30, 5, 2.8, 4, '#c9915a', '#d8b56a', '🏖️'),
+      { kind: 'cone', args: [2.2, 1.1], color: '#4a90d8', pos: [-8, 2.2, 28] },
+      { kind: 'cyl', args: [0.09, 0.09, 2.2], color: '#b5793f', pos: [-8, 1.1, 28] },
+      ...streetTree(-22, 29), ...streetTree(-34, 30),
+      // arbolito y farolas a lo largo de la calle
+      ...streetTree(-50, -5), ...streetTree(-20, -5), ...streetTree(-6, -5), ...streetTree(18, -5), ...streetTree(34, -5), ...streetTree(50, -5),
+      ...lamp(-20, -13), ...lamp(18, -13), ...lamp(6, 14),
+      // coches aparcados y circulando
+      ...car(-36, -6.2, '#ff6b6b'), ...car(14, -6.2, '#5a8bd8'), ...car(46, -12, '#8ae08a'), ...car(-28, -10.5, '#ffd45e'),
+      // setos y macizos de flores
+      ...[-48, -44, 20, 24, 28].map((x): Prop => ({ kind: 'sphere', args: [0.8], color: '#4d9e5f', pos: [x, 0.5, -14.5] })),
+      ...[[-10, 12], [12, 16], [0, 18]].flatMap(([x, z]): Prop[] => [
+        { kind: 'cyl', args: [0.9, 1, 0.4], color: '#d9cfbe', pos: [x, 0.2, z] },
+        { kind: 'sphere', args: [0.5], color: '#ff8fb1', pos: [x - 0.3, 0.55, z] },
+        { kind: 'sphere', args: [0.5], color: '#ffd45e', pos: [x + 0.3, 0.55, z + 0.2] },
+      ]),
+      // cartel de bienvenida
+      { kind: 'box', args: [7.5, 0.35, 0.5], color: '#5a8bd8', pos: [6, 4.6, 18] },
+      { kind: 'cyl', args: [0.18, 0.18, 4.6], color: '#8a5a2c', pos: [2.5, 2.3, 18] },
+      { kind: 'cyl', args: [0.18, 0.18, 4.6], color: '#8a5a2c', pos: [9.5, 2.3, 18] },
+      { kind: 'text', args: [44], color: '#fffdf6', text: '🏙️ CIUDAD MIMI', pos: [6, 6.3, 18] },
+    ],
+  },
   {
     id: 'casa',
     name: 'Mi Casa',
@@ -494,6 +635,11 @@ export const LOC3: Loc3[] = [
       { kind: 'cyl', args: [0.13, 0.13, 1.3], color: '#9a96a5', pos: [-12.9, 5.7, -4.3] },
       { kind: 'cyl', args: [0.13, 0.13, 1.3], color: '#9a96a5', pos: [12.9, 5.7, -4.3] },
       { kind: 'box', args: [26, 0.18, 0.3], color: '#9a96a5', pos: [0, 6.35, -4.3] },
+      // rincon chill de la terraza superior
+      { kind: 'cyl', args: [0.7, 0.85, 0.6], color: '#ff8fb1', pos: [-8, 5.5, -7.5] },
+      { kind: 'cyl', args: [0.7, 0.85, 0.6], color: '#6bdcff', pos: [8.5, 5.5, -8] },
+      { kind: 'cyl', args: [0.6, 0.65, 0.5], color: '#a8794f', pos: [0, 5.45, -8.5] },
+      { kind: 'sphere', args: [0.8], color: '#4d9e5f', pos: [0, 6.3, -8.5] },
       // columnas que sostienen la terraza
       ...[-9, -3, 3, 9].map((x): Prop => ({ kind: 'cyl', args: [0.35, 0.4, 4.6], color: '#e4e0d8', pos: [x, 2.3, -4.3] })),
       // ESCALERAS MECÁNICAS GEMELAS
@@ -541,9 +687,13 @@ export const LOC3: Loc3[] = [
     pets: [
       { id: 'copo', name: 'Copo', color: '#fff', x: 0, z: 7, wander: [[0, 7], [-8, 5], [8, 5], [0, 11], [-3, 1]], msgs: ['🐩 Pasea por el centro como una modelo.', '🎀 Lazo nuevo, cortesía de la pelu.', '🍦 Lame una gota de helado.'] },
     ],
+    floors: [
+      { y: 0, minX: -14, maxX: 14, minZ: -6, maxZ: 12 },
+      { y: 5.15, minX: -12.4, maxX: 12.4, minZ: -11, maxZ: -4.6 },
+    ],
     lifts: [
-      { id: 'esc1', label: '🛗 Escalera (sube)', x: -2.4, zBase: 4.9, zTop: -4.2, yTop: 4.6, msgs: ['🛗 ¡Arriba, a la primera planta!'] },
-      { id: 'esc2', label: '🛗 Escalera 2', x: 2.4, zBase: 4.9, zTop: -4.2, yTop: 4.6, msgs: ['🛗 ¡Vamonos arriba!'] },
+      { id: 'esc1', label: '🛗 Subir', from: 0, to: 1, base: [-2.4, 4.6], dest: [-3.5, -7.5], yFrom: 0, yTo: 5.15, msgs: ['🛗 ¡Primera planta!'] },
+      { id: 'esc2', label: '🛗 Bajar', from: 1, to: 0, base: [4.5, -7.5], dest: [2.4, 4.6], yFrom: 5.15, yTo: 0, msgs: ['🛗 ¡A la planta baja!'] },
     ],
     spawns: [[-3, 8], [3, 8], [0, 12]],
     cam: [16, 14, 22],
@@ -814,6 +964,7 @@ export const LOC3: Loc3[] = [
       { kind: 'box', args: [5, 0.3, 3.4], color: '#f4f4f6', pos: [0.2, 4.6, -4.2] },
       ...wallSeg(5, 0.2, 0.2, -5.7, 1),
       { kind: 'box', args: [1.6, 0.6, 1.2], color: '#b8323c', pos: [-1, 4.95, -4.5] },
+      { kind: 'cyl', args: [0.55, 0.6, 0.5], color: '#ffd45e', pos: [1.8, 5.05, -4.8] },
       { kind: 'cyl', args: [0.12, 0.12, 2.2], color: '#5a5a72', pos: [0.2, 3.3, -4.2] },
       // plantas repartidas
       ...[[-1.2, -5.6], [5.9, -5.9], [-3.4, 1.4], [12, 3.5]].flatMap(([x, z]): Prop[] => [
@@ -835,6 +986,14 @@ export const LOC3: Loc3[] = [
       { id: 'cocina', label: '🍕 Cocina', x: 7.6, z: -8.8, need: 'hunger', boost: 40, anim: 'eat', msgs: ['🍕 ¡Cocina de chef!', '🥗 Ensalada del jardín.', '🍰 ¡Hasta hay postre!'] },
       { id: 'sofa', label: '🧸 Sofá', x: -7.5, z: 4, need: 'energy', boost: 22, anim: 'sit', msgs: ['🛋️ El sofá rojo del salón.', '📺 Ponen tu serie favorita.', '🐈 El gato de la mansión ronronea.'] },
       { id: 'fiesta', label: '🕺 Fiesta', x: 0.5, z: 2.5, need: 'happy', boost: 36, anim: 'dance', msgs: ['🕺 ¡Fiesta en la pista!', '✨ ¡Giras como en el musical!', '💃 Los invitados aplauden.'] },
+    ],
+    floors: [
+      { y: 0, minX: -11.5, maxX: 11.5, minZ: -9.5, maxZ: 9.5 },
+      { y: 4.75, minX: -2.2, maxX: 2.6, minZ: -5.7, maxZ: -2.7 },
+    ],
+    lifts: [
+      { id: 'subir', label: '🌀 Al altillo', from: 0, to: 1, base: [-0.4, -2.6], dest: [0.2, -4.2], yFrom: 0, yTo: 4.75, msgs: ['🌀 ¡Subes el caracol!'] },
+      { id: 'bajar', label: '🌀 Bajar', from: 1, to: 0, base: [1.6, -3.4], dest: [-1.8, -1.8], yFrom: 4.75, yTo: 0, msgs: ['🌀 De vuelta abajo'] },
     ],
     bedSpot: { x: -9.4, z: -8.6, y: 0.95 },
     pets: [

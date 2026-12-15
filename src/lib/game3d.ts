@@ -59,13 +59,23 @@ export interface PetDef {
   msgs: string[]
 }
 
+export interface FloorDef {
+  y: number
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+}
+
 export interface Lift {
   id: string
   label: string
-  x: number
-  zBase: number
-  zTop: number
-  yTop: number
+  from: number // planta de origen
+  to: number // planta de destino
+  base: [number, number] // punto de espera (x, z) en la planta de origen
+  dest: [number, number] // punto de llegada en la planta destino
+  yFrom: number
+  yTo: number
   msgs: string[]
 }
 
@@ -79,6 +89,9 @@ export interface Loc3 {
   stations: StationDef[]
   pets: PetDef[]
   lifts?: Lift[]
+  floors?: FloorDef[]
+  exits?: { label: string; x: number; z: number; to: string }[]
+  fog?: [number, number]
   water?: { z: number }
   doors?: { x: number; z: number; r: number; label: string }[]
   npcs?: NpcDef[]
@@ -99,13 +112,13 @@ interface Char {
   group: THREE.Group; avatarId: string; name: string; parts: Record<string, string>;
   armL: THREE.Group; armR: THREE.Group; legL: THREE.Group; legR: THREE.Group;
   faceOpen: THREE.Mesh; faceClosed: THREE.Mesh;
-  x: number; z: number; dir: number; idleNext: number; swimming?: boolean; inDoor?: boolean;
+  x: number; z: number; dir: number; idleNext: number; swimming?: boolean; inDoor?: boolean; floor: number;
   walkTo?: { x: number; z: number; after?: () => void };
   action?: {
     type: string; until: number; dur: number;
     bed?: { x: number; z: number; y: number };
     back?: { x: number; z: number };
-    ride?: { x: number; zBase: number; zTop: number; yTop: number; waved: boolean };
+    ride?: { base: [number, number]; dest: [number, number]; yFrom: number; yTo: number; to: number; waved: boolean };
   };
 }
 
@@ -121,32 +134,40 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(def.sky);
-  scene.fog = new THREE.Fog(def.sky, 30, 62);
+  const fogRange = def.fog ?? [30, 62];
+  scene.fog = new THREE.Fog(def.sky, fogRange[0], fogRange[1]);
 
-  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 400);
   const camPos = def.cam ?? [1.5, 13, 17.5];
   const camLook = def.lookAt ?? [0, 1, -1.5];
-  camera.position.set(...camPos);
-  camera.lookAt(...camLook);
 
-  // ---------- vistas de camara (tecla V o boton) ----------
+  // ---------- plantas ----------
+  const FLOORS = def.floors ?? [];
+  const floorY = (f: number) => FLOORS[f]?.y ?? 0;
+
+  // ---------- camara orbital libre ----------
   const lookV = new THREE.Vector3(...camLook);
-  const offV = new THREE.Vector3(...camPos).sub(lookV);
-  const R = Math.hypot(offV.x, offV.z) || 16;
-  const VH = Math.max(7, offV.y);
-  const ang0 = Math.atan2(offV.z, offV.x);
-  let viewIdx = 0;
-  let camAnim: { from: THREE.Vector3; to: THREE.Vector3; t0: number; dur: number } | null = null;
+  const off0 = new THREE.Vector3(...camPos).sub(lookV);
+  let camDist = off0.length();
+  let camYaw = Math.atan2(off0.x, off0.z);
+  let camPitch = Math.asin(Math.max(-0.95, Math.min(0.95, off0.y / camDist)));
+  let yawTween: { from: number; to: number; t0: number; dur: number } | null = null;
 
-  function viewTarget(i: number): THREE.Vector3 {
-    const a = ang0 + (i * Math.PI) / 2;
-    const y = i === 2 ? VH * 1.45 : VH; // la vista de atras, mas areaerea
-    return new THREE.Vector3(lookV.x + Math.cos(a) * R, y, lookV.z + Math.sin(a) * R);
+  function applyCam() {
+    const cp = Math.cos(camPitch);
+    camera.position.set(
+      lookV.x + Math.sin(camYaw) * cp * camDist,
+      lookV.y + Math.sin(camPitch) * camDist,
+      lookV.z + Math.cos(camYaw) * cp * camDist,
+    );
+    camera.lookAt(lookV);
   }
+  applyCam();
 
+  let viewIdx = 0;
   function nextView() {
     viewIdx = (viewIdx + 1) % 4;
-    camAnim = { from: camera.position.clone(), to: viewTarget(viewIdx), t0: performance.now(), dur: 750 };
+    yawTween = { from: camYaw, to: camYaw + Math.PI / 2, t0: performance.now(), dur: 800 };
     beep(600, 0.06, 'triangle', 0.025);
   }
 
@@ -390,7 +411,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     shadow.position.y = 0.015;
     g.add(shadow);
 
-    return { group: g, avatarId: av.id, name: av.name, parts: av.parts, armL, armR, legL, legR, faceOpen, faceClosed, x: 0, z: 0, dir: 0, idleNext: performance.now() + 4000 + Math.random() * 8000 };
+    return { group: g, avatarId: av.id, name: av.name, parts: av.parts, armL, armR, legL, legR, faceOpen, faceClosed, x: 0, z: 0, dir: 0, floor: 0, idleNext: performance.now() + 4000 + Math.random() * 8000 };
   }
 
   // ---------- mascotas paseantes ----------
@@ -433,7 +454,8 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     const sv = savedPos.find((p) => p.id === av.id);
     c.x = sv?.x ?? def.spawns[i % def.spawns.length][0];
     c.z = sv?.y ?? def.spawns[i % def.spawns.length][1];
-    c.group.position.set(c.x, 0, c.z);
+    c.floor = sv?.f ?? 0;
+    c.group.position.set(c.x, floorY(c.floor), c.z);
     c.group.userData = { charIndex: i };
     scene.add(c.group);
     chars.push(c);
@@ -441,7 +463,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   let selected = 0;
 
   function persistPositions() {
-    state.placements[`${def.id}3d`] = chars.map((c) => ({ id: c.avatarId, x: c.x, y: c.z }));
+    state.placements[`${def.id}3d`] = chars.map((c) => ({ id: c.avatarId, x: c.x, y: c.z, f: c.floor }));
     saveState(state);
   }
 
@@ -535,19 +557,35 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     label.userData = { station: st.id };
     stationRings.add(ring, hit, label);
   }
-  // marcas de escaleras mecanicas / ascensores
+  // marcas de escaleras mecanicas / ascensores (una marca por lift, en su planta)
   for (const lf of def.lifts ?? []) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 10, 40), new THREE.MeshBasicMaterial({ color: '#5a8bd8', transparent: true, opacity: 0.9 }));
+    const fy = lf.yFrom;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.07, 10, 40), new THREE.MeshBasicMaterial({ color: '#5a8bd8', transparent: true, opacity: 0.9 }));
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(lf.x, 0.03, lf.zBase);
+    ring.position.set(lf.base[0], fy + 0.04, lf.base[1]);
     ring.userData = { lift: lf.id };
-    const hit = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ visible: false }));
     hit.rotation.x = -Math.PI / 2;
-    hit.position.set(lf.x, 0.02, lf.zBase);
+    hit.position.set(lf.base[0], fy + 0.03, lf.base[1]);
     hit.userData = { lift: lf.id };
     const label = makeTextSprite(lf.label, 34);
-    label.position.set(lf.x, 2.6, lf.zBase);
+    label.position.set(lf.base[0], fy + 2.7, lf.base[1]);
     label.userData = { lift: lf.id };
+    stationRings.add(ring, hit, label);
+  }
+  // marcas de puertas de la ciudad (entrar a edificios)
+  for (const ex of def.exits ?? []) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.09, 10, 40), new THREE.MeshBasicMaterial({ color: '#34c77b', transparent: true, opacity: 0.9 }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(ex.x, 0.04, ex.z);
+    ring.userData = { exit: ex.to };
+    const hit = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.rotation.x = -Math.PI / 2;
+    hit.position.set(ex.x, 0.03, ex.z);
+    hit.userData = { exit: ex.to };
+    const label = makeTextSprite(ex.label, 36);
+    label.position.set(ex.x, 3.4, ex.z);
+    label.userData = { exit: ex.to };
     stationRings.add(ring, hit, label);
   }
   scene.add(stationRings);
@@ -885,10 +923,28 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   const HZ1 = -def.ground.d / 2 + 2.4;
   const HZ2 = def.ground.d / 2 - 1;
 
-  renderer.domElement.addEventListener('pointerdown', (e) => {
+  function handleTap(e: PointerEvent) {
     if (decorMode) { handleDecorHit(e); return; }
     const r = pick(e);
     const hitAny = r.intersectObjects(stationRings.children, false)[0];
+    if (hitAny && hitAny.object.userData.exit) {
+      const ex = (def.exits ?? []).find((x) => x.to === hitAny.object.userData.exit);
+      const c = chars[selected];
+      if (ex && c && !c.action) {
+        c.walkTo = undefined;
+        c.action = undefined;
+        c.walkTo = {
+          x: ex.x,
+          z: ex.z + 0.4,
+          after: () => {
+            floatText(c, '🚪 ¡Entras!');
+            setTimeout(() => { window.location.href = `/mundo-3d/${ex.to}`; }, 650);
+          },
+        };
+        beep(520, 0.07);
+      }
+      return;
+    }
     if (hitAny && hitAny.object.userData.vehicle) {
       const vf = vehicles.find((x) => x.id === hitAny.object.userData.vehicle);
       const c = chars[selected];
@@ -902,10 +958,9 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
       const lf = (def.lifts ?? []).find((x) => x.id === hitAny.object.userData.lift);
       const c = chars[selected];
       if (lf && c && !c.action && !c.walkTo) {
-        c.walkTo = { x: lf.x, z: lf.zBase + 0.15, after: () => {
-          c.action = { type: 'ride', dur: 6400, until: performance.now() + 6400, ride: { x: lf.x, zBase: lf.zBase, zTop: lf.zTop, yTop: lf.yTop, waved: false } };
-          beep(500, 0.08);
-        } };
+        if (c.floor !== lf.from) { floatText(c, '🚧 Esa escalera está en otra planta'); return; }
+        c.walkTo = { x: lf.base[0], z: lf.base[1], after: () => startRide(c, lf) };
+        beep(500, 0.05, 'triangle', 0.03);
       }
       return;
     }
@@ -974,17 +1029,99 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
         return;
       }
     }
-    const hit = new THREE.Vector3();
-    if (r.ray.intersectPlane(floorPlane, hit)) {
-      const c = chars[selected];
-      if (!c || c.action) return;
-      c.walkTo = { x: Math.max(-HX, Math.min(HX, hit.x)), z: Math.max(HZ1, Math.min(HZ2, hit.z)) };
-      beep(500, 0.05, 'triangle', 0.03);
+    // toque en el suelo (o en una planta alta): resolver planta destino
+    const c = chars[selected];
+    if (!c || c.action) return;
+    let targetF = 0;
+    let hit: THREE.Vector3 | null = null;
+    for (let f = FLOORS.length - 1; f >= 1; f--) {
+      const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOORS[f].y);
+      const hv = new THREE.Vector3();
+      if (r.ray.intersectPlane(pl, hv)) {
+        const fb = FLOORS[f];
+        if (hv.x > fb.minX && hv.x < fb.maxX && hv.z > fb.minZ && hv.z < fb.maxZ) { targetF = f; hit = hv; break; }
+      }
     }
+    if (!hit) {
+      hit = new THREE.Vector3();
+      if (!r.ray.intersectPlane(floorPlane, hit)) return;
+    }
+    if (targetF !== c.floor) {
+      const lf = (def.lifts ?? []).find((x) => x.from === c.floor && x.to === targetF);
+      if (!lf) { floatText(c, '🚧 No hay escalera a esa planta'); return; }
+      c.walkTo = { x: lf.base[0], z: lf.base[1], after: () => startRide(c, lf) };
+      beep(500, 0.05, 'triangle', 0.03);
+      return;
+    }
+    const fb0 = FLOORS[targetF] ?? { minX: -HX, maxX: HX, minZ: HZ1, maxZ: HZ2 };
+    c.walkTo = { x: Math.max(fb0.minX, Math.min(fb0.maxX, hit.x)), z: Math.max(fb0.minZ, Math.min(fb0.maxZ, hit.z)) };
+    beep(500, 0.05, 'triangle', 0.03);
+  }
+
+  function startRide(c: Char, lf: NonNullable<Loc3['lifts']>[number]) {
+    c.action = {
+      type: 'ride', dur: 4600, until: performance.now() + 4600,
+      ride: { base: lf.base, dest: lf.dest, yFrom: lf.yFrom, yTo: lf.yTo, to: lf.to, waved: false },
+    };
+    beep(500, 0.08);
+  }
+
+  // ---------- orquestacion de puntero: arrastrar = girar camara, tocar = accion ----------
+  const cvEl = renderer.domElement;
+  let pDown: { x: number; y: number; moved: boolean; t: number } | null = null;
+  const pts = new Map<number, { x: number; y: number }>();
+  let pinch = 0;
+
+  cvEl.addEventListener('pointerdown', (e) => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) pDown = { x: e.clientX, y: e.clientY, moved: false, t: performance.now() };
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+    try { cvEl.setPointerCapture(e.pointerId); } catch { /* ok */ }
   });
+  cvEl.addEventListener('pointermove', (e) => {
+    const prev = pts.get(e.pointerId);
+    if (!prev) return;
+    const cur = { x: e.clientX, y: e.clientY };
+    if (pts.size >= 2) {
+      pts.set(e.pointerId, cur);
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch > 0 && d > 0) { camDist = Math.max(9, Math.min(170, camDist * (pinch / d))); applyCam(); }
+      pinch = d;
+      if (pDown) pDown.moved = true;
+      return;
+    }
+    if (pDown) {
+      const dx = cur.x - prev.x;
+      const dy = cur.y - prev.y;
+      if (pDown.moved || Math.hypot(cur.x - pDown.x, cur.y - pDown.y) > 9) {
+        pDown.moved = true;
+        camYaw -= dx * 0.0052;
+        camPitch = Math.max(0.12, Math.min(1.3, camPitch + dy * 0.004));
+        yawTween = null;
+        applyCam();
+      }
+    }
+    pts.set(e.pointerId, cur);
+  });
+  const endPtr = (e: PointerEvent) => {
+    const wasTap = pDown && !pDown.moved && performance.now() - pDown.t < 700;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = 0;
+    if (wasTap) handleTap(e);
+    pDown = null;
+  };
+  cvEl.addEventListener('pointerup', endPtr);
+  cvEl.addEventListener('pointercancel', endPtr);
+  cvEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camDist = Math.max(9, Math.min(170, camDist * Math.pow(1.0016, e.deltaY)));
+    applyCam();
+  }, { passive: false });
 
   // ---------- agua y puertas ----------
   function applyWater(c: Char, t: number) {
+    if (c.floor > 0) return;
     const wz = def.water?.z;
     if (wz == null) return;
     const nowSwim = c.z < wz;
@@ -1032,6 +1169,18 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     if ((ev.key === 'm' || ev.key === 'M') && chars.length) {
       startEmote('sit', 6000);
     }
+    // tecla S: levantarse (termina el sentado/bailado en curso)
+    if ((ev.key === 's' || ev.key === 'S') && chars.length) {
+      const c = chars[selected];
+      if (c && c.action && (c.action.type === 'sit' || c.action.type === 'sleep')) {
+        c.action = undefined;
+        c.group.position.y = floorY(c.floor);
+        c.group.rotation.x = 0;
+        c.legL.rotation.x = 0; c.legR.rotation.x = 0;
+        floatText(c, '🙌 ¡Me levanto!');
+        beep(520, 0.07);
+      }
+    }
   });
 
   // ---------- bucle ----------
@@ -1044,13 +1193,13 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     const dt = Math.min(0.05, clock.getDelta());
     const t = performance.now();
 
-    // tween de camara (tecla V)
-    if (camAnim) {
-      const p = Math.min(1, (t - camAnim.t0) / camAnim.dur);
+    // tween de camara (tecla V: giro suave de 90°)
+    if (yawTween) {
+      const p = Math.min(1, (t - yawTween.t0) / yawTween.dur);
       const u = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      camera.position.lerpVectors(camAnim.from, camAnim.to, u);
-      camera.lookAt(lookV);
-      if (p >= 1) camAnim = null;
+      camYaw = yawTween.from + (yawTween.to - yawTween.from) * u;
+      applyCam();
+      if (p >= 1) yawTween = null;
     }
 
     stationRings.children.forEach((o, i) => {
@@ -1144,33 +1293,22 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           c.group.rotation.x = Math.sin(t / 140) * 0.14;
         } else if (kind === 'ride' && c.action.ride) {
           const rd = c.action.ride;
-          let pz: number; let py = 0; let rot = 0;
-          if (elapsed < durA * 0.42) {
-            const u = elapsed / (durA * 0.42);
-            pz = lerp(rd.zBase, rd.zTop, u);
-            py = rd.yTop * u;
-            rot = Math.PI;
-          } else if (elapsed < durA * 0.62) {
-            pz = rd.zTop;
-            py = rd.yTop;
-            rot = Math.PI;
-            if (!rd.waved) {
-              rd.waved = true;
-              floatText({ x: rd.x + 0.8, z: rd.zTop }, '🙌 ¡Hola desde arriba!');
-              heartsFx({ x: rd.x, z: rd.zTop }, 3);
-              addHearts(3);
-              beep(760, 0.1);
-            }
-          } else {
-            const u = (elapsed - durA * 0.62) / (durA * 0.38);
-            pz = lerp(rd.zTop, rd.zBase, u);
-            py = rd.yTop * (1 - u);
-            rot = 0;
-          }
-          c.group.position.set(rd.x, py, pz);
-          c.group.rotation.y = rot;
+          const u = Math.min(1, elapsed / durA);
+          const e2 = u * u * (3 - 2 * u);
+          const px = lerp(rd.base[0], rd.dest[0], e2);
+          const pz = lerp(rd.base[1], rd.dest[1], e2);
+          const py = lerp(rd.yFrom, rd.yTo, e2) + Math.abs(Math.sin(t / 140)) * 0.08;
+          c.group.position.set(px, py, pz);
+          c.group.rotation.y = Math.PI;
           c.legL.rotation.x = Math.sin(t / 110) * 0.22;
           c.legR.rotation.x = -Math.sin(t / 110) * 0.22;
+          if (u > 0.55 && !rd.waved) {
+            rd.waved = true;
+            floatText({ x: px, z: pz - 1.6 }, '🙌 ¡Planta alta!');
+            heartsFx({ x: px, z: pz }, 3);
+            addHearts(3);
+            beep(760, 0.1);
+          }
         } else if (kind === 'dance') {
           c.group.rotation.y = c.dir + Math.sin(t / 130) * 0.7;
           c.group.position.y = Math.abs(Math.sin(t / 130)) * 0.35;
@@ -1194,16 +1332,18 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           const back = c.action.back;
           c.action = undefined;
           c.group.rotation.x = 0;
-          c.group.position.y = 0;
+          c.group.position.y = floorY(c.floor);
           c.armL.rotation.x = 0; c.armR.rotation.x = 0;
           c.armL.rotation.z = 0; c.armR.rotation.z = 0;
           c.legL.rotation.x = 0; c.legR.rotation.x = 0;
           c.idleNext = performance.now() + 6000 + Math.random() * 9000;
           if (rideEnd) {
-            c.x = rideEnd.x;
-            c.z = rideEnd.zBase;
-            c.dir = 0;
-            c.group.position.set(c.x, 0, c.z);
+            c.x = rideEnd.dest[0];
+            c.z = rideEnd.dest[1];
+            c.floor = rideEnd.to;
+            c.dir = Math.PI;
+            c.group.position.set(c.x, floorY(c.floor), c.z);
+            persistPositions();
           }
           if (wasSleep && back) {
             // despierta al pie de la cama y vuelve andando a la estación
@@ -1237,22 +1377,23 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           c.legR.rotation.x = -step * 0.7;
           c.armL.rotation.x = -step * 0.5;
           c.armR.rotation.x = step * 0.5;
-          if (!c.swimming) c.group.position.y = Math.abs(step) * 0.09;
+          if (!c.swimming) c.group.position.y = floorY(c.floor) + Math.abs(step) * 0.09;
           applyWater(c, t);
         }
       } else {
         // pasea sola un ratito (estilo Livly/ZEPETO: el mundo vive sin tocarla)
         if (t > c.idleNext) {
           c.idleNext = t + 8000 + Math.random() * 10000;
-          let tz = HZ1 + Math.random() * (HZ2 - HZ1);
-          if (def.water && tz < def.water.z + 1.4) tz = def.water.z + 1.8 + Math.random() * 2.5;
+          const fb = FLOORS[c.floor] ?? { minX: -HX, maxX: HX, minZ: HZ1, maxZ: HZ2 };
+          let tz = fb.minZ + Math.random() * (fb.maxZ - fb.minZ);
+          if (c.floor === 0 && def.water && tz < def.water.z + 1.4) tz = def.water.z + 1.8 + Math.random() * 2.5;
           c.walkTo = {
-            x: (Math.random() * 2 - 1) * (HX - 1.6),
-            z: Math.min(tz, HZ2),
+            x: fb.minX + Math.random() * (fb.maxX - fb.minX),
+            z: Math.min(tz, fb.maxZ),
           };
         }
         c.group.scale.y = 1 + Math.sin(t / 420 + c.x) * 0.012;
-        c.group.position.y = 0;
+        c.group.position.y = floorY(c.floor);
         c.legL.rotation.x = 0; c.legR.rotation.x = 0;
         c.armL.rotation.x = 0; c.armR.rotation.x = 0;
       }
@@ -1276,7 +1417,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
       return true;
     },
     petPos: () => pets.map((p) => ({ name: p.def.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })),
-    charState: () => chars.map((c) => ({ name: c.name, x: +c.x.toFixed(2), z: +c.z.toFixed(2), action: c.action?.type ?? null, visible: c.group.visible })),
+    charState: () => chars.map((c) => ({ name: c.name, x: +c.x.toFixed(2), z: +c.z.toFixed(2), floor: c.floor, action: c.action?.type ?? null, visible: c.group.visible })),
     go(x: number, z: number) {
       const c = chars[selected];
       if (!c) return false;
@@ -1287,12 +1428,9 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     ride(id: string) {
       const lf = (def.lifts ?? []).find((x) => x.id === id);
       const c = chars[selected];
-      if (!lf || !c) return false;
+      if (!lf || !c || c.floor !== lf.from) return false;
       c.action = undefined;
-      c.walkTo = { x: lf.x, z: lf.zBase + 0.15, after: () => {
-        c.action = { type: 'ride', dur: 6400, until: performance.now() + 6400, ride: { x: lf.x, zBase: lf.zBase, zTop: lf.zTop, yTop: lf.yTop, waved: false } };
-        beep(500, 0.08);
-      } };
+      c.walkTo = { x: lf.base[0], z: lf.base[1], after: () => startRide(c, lf) };
       return true;
     },
     board(id: string) {

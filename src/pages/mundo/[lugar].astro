@@ -23,6 +23,7 @@ const clientData = {
     <div style="flex:1"></div>
     <a class="btn secondary" href={`/mundo-3d/${loc.id}`}>🧊 3D</a>
     <button class="btn" id="photo-btn">📸 Foto</button>
+    <button class="btn secondary" id="music-btn" title="música de la ciudad">🎵</button>
     <button class="btn pink" id="clear-btn">Vaciar 🧹</button>
   </div>
 
@@ -547,7 +548,56 @@ const clientData = {
     saveState(state);
     refreshHearts(state.hearts);
     toast('📸 ¡Foto guardada! +3 💗');
+    beep(760, 0.1);
   });
+
+  // ---------- musica generativa (cajita de musica) ----------
+  let musicOn = state.music !== false;
+  let musicTimer: number | null = null;
+  const musicBtn = document.getElementById('music-btn') as HTMLButtonElement;
+  const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+  let noteIdx = 3;
+  function softNote(freq: number, type: OscillatorType, vol: number, dur: number, delay = 0) {
+    try {
+      const ctx = actx ?? new AudioContext();
+      actx = ctx;
+      const t0 = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.1);
+    } catch { /* sin audio */ }
+  }
+  function musicTick() {
+    if (!musicOn) { musicTimer = null; return; }
+    if (Math.random() < 0.78) {
+      noteIdx = Math.max(0, Math.min(SCALE.length - 1, noteIdx + (Math.floor(Math.random() * 5) - 2)));
+      softNote(SCALE[noteIdx], 'sine', 0.018, 1.4);
+      if (Math.random() < 0.3) softNote(SCALE[noteIdx] * 2, 'sine', 0.008, 1.0, 0.35);
+    }
+    if (Math.random() < 0.2) softNote(SCALE[0] / 2, 'triangle', 0.014, 2.2);
+    musicTimer = window.setTimeout(musicTick, 680 + Math.random() * 900);
+  }
+  function paintMusicBtn() { musicBtn.textContent = musicOn ? '🎵' : '🔇'; }
+  musicBtn.addEventListener('click', () => {
+    musicOn = !musicOn;
+    state.music = musicOn;
+    saveState(state);
+    paintMusicBtn();
+    if (musicOn && musicTimer == null) musicTick();
+    if (!musicOn && musicTimer != null) { clearTimeout(musicTimer); musicTimer = null; }
+  });
+  document.addEventListener('pointerdown', () => {
+    if (musicOn && musicTimer == null) musicTick();
+  }, { once: true });
+  paintMusicBtn();
 
   document.getElementById('clear-btn').addEventListener('click', () => {
     placed = [];
@@ -563,6 +613,12 @@ const clientData = {
   renderStations();
   renderPets();
   renderNeeds();
+  // tecla S: levantarse (quita la pose sentada/depierto del 2D)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 's' || e.key === 'S') {
+      document.querySelectorAll('.bob').forEach((el) => el.classList.remove('act-sit', 'act-sleep'));
+    }
+  });
   setInterval(() => {
     renderNeeds();
     // vaciar el "cheered" si bajaron las necesidades, para poder celebrar otra vez

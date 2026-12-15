@@ -12,7 +12,8 @@ const { def } = Astro.props;
     <a class="btn secondary" href="/">← Mundo</a>
     <h1 style="margin:0">{def.emoji} {def.name} · 3D</h1>
     <div style="flex:1"></div>
-    <a class="btn secondary" href={`/mundo/${def.id}`}>Volver a 2D</a>
+    {def.id !== 'ciudad' && <a class="btn secondary" href="/mundo-3d/ciudad">🏙️ Ciudad</a>}
+    <a class="btn secondary" href={def.id === 'ciudad' ? '/' : `/mundo/${def.id}`}>Volver a 2D</a>
   </div>
 
   <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px">

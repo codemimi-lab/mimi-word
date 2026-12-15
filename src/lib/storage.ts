@@ -17,6 +17,7 @@ export interface Placement {
   x?: number
   y?: number
   d?: number // dirección: 1 mira a la derecha, -1 a la izquierda
+  f?: number // planta (3D)
 }
 
 export interface Needs {
