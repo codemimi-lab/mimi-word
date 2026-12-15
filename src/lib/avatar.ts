@@ -301,6 +301,12 @@ export const PIECES: Record<CategoryId, Piece[]> = {
         <rect x="66" y="120" width="14" height="10" rx="4" fill="#4a76bd"/>
         <rect x="120" y="120" width="14" height="10" rx="4" fill="#4a76bd"/>`,
     },
+    {
+      id: 'gorroenf', name: 'Gorro enfermera', svg: () => `
+        <path d="M74 36 L100 22 L126 36 L124 46 L76 46 Z" fill="#fffdf6" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="97" y="30" width="6" height="12" rx="1.5" fill="#ff5c5c"/>
+        <rect x="94" y="33" width="12" height="6" rx="1.5" fill="#ff5c5c"/>`,
+    },
   ],
   bg: [
     { id: 'lila', name: 'Lila', svg: () => `<rect width="200" height="240" fill="#efe6ff"/>` },

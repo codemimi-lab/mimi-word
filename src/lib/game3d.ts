@@ -26,6 +26,27 @@ export interface Prop {
   text?: string
   trans?: boolean // plane: transparente (por defecto true)
   twoSided?: boolean // box: material de doble cara
+  tag?: string // grupo movible (ej: 'ambulance')
+}
+
+export interface NpcDef {
+  name: string
+  parts: Record<string, string>
+  x: number
+  z: number
+  wander: [number, number][]
+  msgs: string[]
+}
+
+export interface VehicleDef {
+  id: string
+  label: string
+  x: number // punto de abordaje
+  z: number
+  tag: string
+  dx: number // recorrido al conducir
+  dz: number
+  msgs: string[]
 }
 
 export interface PetDef {
@@ -38,6 +59,16 @@ export interface PetDef {
   msgs: string[]
 }
 
+export interface Lift {
+  id: string
+  label: string
+  x: number
+  zBase: number
+  zTop: number
+  yTop: number
+  msgs: string[]
+}
+
 export interface Loc3 {
   id: string
   name: string
@@ -47,6 +78,11 @@ export interface Loc3 {
   props: Prop[]
   stations: StationDef[]
   pets: PetDef[]
+  lifts?: Lift[]
+  water?: { z: number }
+  doors?: { x: number; z: number; r: number; label: string }[]
+  npcs?: NpcDef[]
+  vehicles?: VehicleDef[]
   bedSpot?: { x: number; z: number; y: number }
   spawns: [number, number][]
   cam?: [number, number, number]
@@ -63,9 +99,14 @@ interface Char {
   group: THREE.Group; avatarId: string; name: string; parts: Record<string, string>;
   armL: THREE.Group; armR: THREE.Group; legL: THREE.Group; legR: THREE.Group;
   faceOpen: THREE.Mesh; faceClosed: THREE.Mesh;
-  x: number; z: number; dir: number; idleNext: number;
+  x: number; z: number; dir: number; idleNext: number; swimming?: boolean; inDoor?: boolean;
   walkTo?: { x: number; z: number; after?: () => void };
-  action?: { type: string; until: number; dur: number; bed?: { x: number; z: number; y: number }; back?: { x: number; z: number } };
+  action?: {
+    type: string; until: number; dur: number;
+    bed?: { x: number; z: number; y: number };
+    back?: { x: number; z: number };
+    ride?: { x: number; zBase: number; zTop: number; yTop: number; waved: boolean };
+  };
 }
 
 interface Pet {
@@ -88,6 +129,31 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   camera.position.set(...camPos);
   camera.lookAt(...camLook);
 
+  // ---------- vistas de camara (tecla V o boton) ----------
+  const lookV = new THREE.Vector3(...camLook);
+  const offV = new THREE.Vector3(...camPos).sub(lookV);
+  const R = Math.hypot(offV.x, offV.z) || 16;
+  const VH = Math.max(7, offV.y);
+  const ang0 = Math.atan2(offV.z, offV.x);
+  let viewIdx = 0;
+  let camAnim: { from: THREE.Vector3; to: THREE.Vector3; t0: number; dur: number } | null = null;
+
+  function viewTarget(i: number): THREE.Vector3 {
+    const a = ang0 + (i * Math.PI) / 2;
+    const y = i === 2 ? VH * 1.45 : VH; // la vista de atras, mas areaerea
+    return new THREE.Vector3(lookV.x + Math.cos(a) * R, y, lookV.z + Math.sin(a) * R);
+  }
+
+  function nextView() {
+    viewIdx = (viewIdx + 1) % 4;
+    camAnim = { from: camera.position.clone(), to: viewTarget(viewIdx), t0: performance.now(), dur: 750 };
+    beep(600, 0.06, 'triangle', 0.025);
+  }
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'v' || ev.key === 'V') nextView();
+  });
+
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -108,6 +174,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
 
   // ---------- terreno ----------
   const room = new THREE.Group();
+  const tagMap: Record<string, (THREE.Mesh | THREE.Sprite)[]> = {};
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(def.ground.w, def.ground.d), mat(def.ground.color, 1));
   ground.rotation.x = -Math.PI / 2;
   room.add(ground);
@@ -128,6 +195,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     }
     mesh.position.set(...p.pos);
     if (p.rot) mesh.rotation.set(...p.rot);
+    if (p.tag) (tagMap[p.tag] ??= []).push(mesh);
     room.add(mesh);
   }
   scene.add(room);
@@ -265,6 +333,12 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
       pompom.position.y = 3.1;
       g.add(gorro, pompom);
     }
+    if (av.parts.accessory === 'gorroenf') {
+      const banda = box(1.12, 0.34, 1.02, '#fffdf6'); banda.position.y = 2.66;
+      const cruzV = box(0.14, 0.4, 0.08, '#ff5c5c'); cruzV.position.set(0, 2.68, 0.55);
+      const cruzH = box(0.4, 0.14, 0.08, '#ff5c5c'); cruzH.position.set(0, 2.68, 0.55);
+      g.add(banda, cruzV, cruzH);
+    }
     if (av.parts.accessory === 'bufanda') {
       const scarf = box(1.2, 0.32, 1.12, '#8ae08a'); scarf.position.y = 1.68;
       const tailS = box(0.3, 0.9, 0.16, '#6fce6f'); tailS.position.set(0.42, 1.25, 0.5);
@@ -377,8 +451,75 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     return p;
   });
 
-  // ---------- estaciones ----------
+  // ---------- PNJs (enfermeras, doctores…) ----------
   const stationRings = new THREE.Group();
+  const npcs: { c: Char; def: NonNullable<Loc3['npcs']>[number]; tx: number; tz: number; next: number }[] = [];
+  for (const nd of def.npcs ?? []) {
+    const c = buildAvatar({ id: 'npc-' + nd.name, name: nd.name, parts: nd.parts });
+    c.x = nd.x;
+    c.z = nd.z;
+    c.dir = Math.PI;
+    c.group.position.set(c.x, 0, c.z);
+    c.group.rotation.y = Math.PI;
+    c.group.userData = { npcName: nd.name };
+    scene.add(c.group);
+    npcs.push({ c, def: nd, tx: nd.x, tz: nd.z, next: performance.now() + 1500 + Math.random() * 2500 });
+  }
+
+  // ---------- vehículos (ambulancia) ----------
+  const vehicles = def.vehicles ?? [];
+  for (const vf of vehicles) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.07, 10, 40), new THREE.MeshBasicMaterial({ color: '#d8505f', transparent: true, opacity: 0.9 }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(vf.x, 0.03, vf.z);
+    ring.userData = { vehicle: vf.id };
+    const hit = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.rotation.x = -Math.PI / 2;
+    hit.position.set(vf.x, 0.02, vf.z);
+    hit.userData = { vehicle: vf.id };
+    const label = makeTextSprite(vf.label, 34);
+    label.position.set(vf.x, 3.1, vf.z);
+    label.userData = { vehicle: vf.id };
+    stationRings.add(ring, hit, label);
+  }
+
+  function boardVehicle(c: Char, vf: (typeof vehicles)[number]) {
+    const meshes = tagMap[vf.tag] ?? [];
+    const bases = meshes.map((m) => ({ x: m.position.x, z: m.position.z }));
+    floatText(c, '🚑 ¡Subo a la ambulancia!');
+    setTimeout(() => {
+      c.group.visible = false;
+      const dur = 4200;
+      const t0 = performance.now();
+      const run = () => {
+        const p = Math.min(1, (performance.now() - t0) / dur);
+        meshes.forEach((m, i) => {
+          m.position.x = bases[i].x + vf.dx * p;
+          m.position.z = bases[i].z + vf.dz * p;
+        });
+        if (p < 1) requestAnimationFrame(run);
+        else {
+          c.group.visible = true;
+          c.x = Math.max(-HX, Math.min(HX, vf.x + vf.dx + 3.6));
+          c.z = Math.max(HZ1, Math.min(HZ2, vf.z + vf.dz - 1.2));
+          c.dir = 0;
+          c.group.position.set(c.x, 0, c.z);
+          floatText(c, vf.msgs[Math.floor(Math.random() * vf.msgs.length)]);
+          heartsFx(c, 4);
+          addHearts(3);
+          persistPositions();
+        }
+      };
+      const honk = () => { beep(880, 0.12, 'square', 0.03); setTimeout(() => beep(620, 0.15, 'square', 0.03), 170); };
+      honk();
+      setTimeout(honk, 900);
+      setTimeout(honk, 1800);
+      requestAnimationFrame(run);
+    }, 700);
+  }
+
+  // ---------- estaciones ----------
+
   for (const st of def.stations) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 10, 40), new THREE.MeshBasicMaterial({ color: '#e8963a', transparent: true, opacity: 0.85 }));
     ring.rotation.x = -Math.PI / 2;
@@ -392,6 +533,21 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     const label = makeTextSprite(st.label, 34);
     label.position.set(st.x, 2.5, st.z);
     label.userData = { station: st.id };
+    stationRings.add(ring, hit, label);
+  }
+  // marcas de escaleras mecanicas / ascensores
+  for (const lf of def.lifts ?? []) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 10, 40), new THREE.MeshBasicMaterial({ color: '#5a8bd8', transparent: true, opacity: 0.9 }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(lf.x, 0.03, lf.zBase);
+    ring.userData = { lift: lf.id };
+    const hit = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.rotation.x = -Math.PI / 2;
+    hit.position.set(lf.x, 0.02, lf.zBase);
+    hit.userData = { lift: lf.id };
+    const label = makeTextSprite(lf.label, 34);
+    label.position.set(lf.x, 2.6, lf.zBase);
+    label.userData = { lift: lf.id };
     stationRings.add(ring, hit, label);
   }
   scene.add(stationRings);
@@ -575,6 +731,12 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   });
   decorBar.appendChild(musicBtn);
 
+  const viewBtn = document.createElement('button');
+  viewBtn.className = 'emote-btn';
+  viewBtn.innerHTML = '<span>🎥</span><small>Vista</small>';
+  viewBtn.addEventListener('click', nextView);
+  decorBar.appendChild(viewBtn);
+
   // arranca con el primer gesto del usuario (politica de autoplay)
   renderer.domElement.addEventListener('pointerdown', () => {
     if (musicOn && musicTimer == null) musicTick();
@@ -648,8 +810,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     emoteBar.appendChild(b);
   }
 
-  function startEmote(id: string, dur: number) {
-    const c = chars[selected];
+  function startEmote(id: string, dur: number) {    const c = chars[selected];
     if (!c || c.action || c.walkTo) return;
     c.action = { type: id, until: performance.now() + dur, dur };
     const emoji = EMOTES.find((e) => e.id === id)?.emoji ?? '✨';
@@ -727,7 +888,28 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (decorMode) { handleDecorHit(e); return; }
     const r = pick(e);
-    const stHit = r.intersectObjects(stationRings.children, false)[0];
+    const hitAny = r.intersectObjects(stationRings.children, false)[0];
+    if (hitAny && hitAny.object.userData.vehicle) {
+      const vf = vehicles.find((x) => x.id === hitAny.object.userData.vehicle);
+      const c = chars[selected];
+      if (vf && c && !c.action && !c.walkTo) {
+        c.walkTo = { x: vf.x, z: vf.z, after: () => boardVehicle(c, vf) };
+        beep(500, 0.05, 'triangle', 0.03);
+      }
+      return;
+    }
+    if (hitAny && hitAny.object.userData.lift) {
+      const lf = (def.lifts ?? []).find((x) => x.id === hitAny.object.userData.lift);
+      const c = chars[selected];
+      if (lf && c && !c.action && !c.walkTo) {
+        c.walkTo = { x: lf.x, z: lf.zBase + 0.15, after: () => {
+          c.action = { type: 'ride', dur: 6400, until: performance.now() + 6400, ride: { x: lf.x, zBase: lf.zBase, zTop: lf.zTop, yTop: lf.yTop, waved: false } };
+          beep(500, 0.08);
+        } };
+      }
+      return;
+    }
+    const stHit = hitAny;
     if (stHit) {
       const st = def.stations.find((x) => x.id === stHit.object.userData.station);
       const c = chars[selected];
@@ -756,6 +938,28 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
         return;
       }
     }
+    const npcHit = r.intersectObjects(npcs.map((n) => n.c.group), true)[0];
+    if (npcHit) {
+      let obj2: THREE.Object3D | null = npcHit.object;
+      while (obj2 && obj2.userData.npcName === undefined) obj2 = obj2.parent;
+      if (obj2) {
+        const n = npcs.find((x) => x.c.group === obj2);
+        if (n) {
+          floatText(n.c, n.def.msgs[Math.floor(Math.random() * n.def.msgs.length)]);
+          heartsFx(n.c, 2);
+          beep(620, 0.08);
+          const pc = chars[selected];
+          if (pc) {
+            const nd = getNeeds(state, pc.avatarId);
+            nd.happy = clamp(nd.happy + 6);
+            saveState(state);
+            renderHud();
+          }
+          addHearts();
+        }
+        return;
+      }
+    }
     const charHit = r.intersectObjects(chars.map((c) => c.group), true)[0];
     if (charHit) {
       let obj: THREE.Object3D | null = charHit.object;
@@ -779,6 +983,57 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     }
   });
 
+  // ---------- agua y puertas ----------
+  function applyWater(c: Char, t: number) {
+    const wz = def.water?.z;
+    if (wz == null) return;
+    const nowSwim = c.z < wz;
+    if (nowSwim && !c.swimming) {
+      c.swimming = true;
+      floatText(c, '💦 ¡Al agua!');
+      beep(300, 0.12, 'triangle', 0.035);
+    } else if (!nowSwim && c.swimming) {
+      c.swimming = false;
+      c.group.rotation.x = 0;
+      floatText(c, '🌊 ¡Fuera del agua!');
+      beep(520, 0.1, 'triangle', 0.035);
+    }
+    if (c.swimming) {
+      const depth = Math.min(1, (wz - c.z) / 2.4);
+      c.group.position.y = -0.95 * depth + Math.sin(t / 240 + c.x) * 0.07;
+      c.group.rotation.x = -0.45 * depth;
+      c.armL.rotation.x = Math.sin(t / 170) * 1.7 - 0.6;
+      c.armR.rotation.x = -Math.sin(t / 170) * 1.7 - 0.6;
+      c.legL.rotation.x = 0.25;
+      c.legR.rotation.x = -0.25;
+    }
+  }
+
+  function enterDoor(c: Char, door: { x: number; z: number; r: number; label: string }) {
+    if (c.inDoor) return;
+    c.inDoor = true;
+    c.group.visible = false;
+    floatText({ x: door.x, z: door.z }, '🏠 ¡Dentro de la ' + door.label + '!');
+    beep(440, 0.09);
+    setTimeout(() => {
+      c.group.visible = true;
+      c.inDoor = false;
+      c.z = door.z + door.r + 0.9;
+      c.dir = 0;
+      c.group.rotation.set(0, 0, 0);
+      c.group.position.set(c.x, 0, c.z);
+      floatText(c, '👋 ¡Ya salí!');
+      persistPositions();
+    }, 2600);
+  }
+
+  // tecla M: sentarse en el sitio (pasto, arena… donde esté)
+  document.addEventListener('keydown', (ev) => {
+    if ((ev.key === 'm' || ev.key === 'M') && chars.length) {
+      startEmote('sit', 6000);
+    }
+  });
+
   // ---------- bucle ----------
   const clock = new THREE.Clock();
   let blinkNext = 2500;
@@ -789,12 +1044,49 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     const dt = Math.min(0.05, clock.getDelta());
     const t = performance.now();
 
+    // tween de camara (tecla V)
+    if (camAnim) {
+      const p = Math.min(1, (t - camAnim.t0) / camAnim.dur);
+      const u = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      camera.position.lerpVectors(camAnim.from, camAnim.to, u);
+      camera.lookAt(lookV);
+      if (p >= 1) camAnim = null;
+    }
+
     stationRings.children.forEach((o, i) => {
       if ((o as THREE.Mesh).geometry instanceof THREE.TorusGeometry) {
         const s = 1 + Math.sin(t / 320 + i) * 0.12;
         o.scale.set(s, s, 1);
       }
     });
+
+    // PNJs paseando
+    for (const n of npcs) {
+      if (t > n.next) {
+        const w = n.def.wander[Math.floor(Math.random() * n.def.wander.length)];
+        n.tx = w[0] + (Math.random() - 0.5) * 1.6;
+        n.tz = w[1] + (Math.random() - 0.5) * 1.4;
+        n.next = t + 5000 + Math.random() * 6000;
+      }
+      const ndx = n.tx - n.c.x;
+      const ndz = n.tz - n.c.z;
+      const ndist = Math.hypot(ndx, ndz);
+      if (ndist > 0.12) {
+        n.c.x += (ndx / ndist) * 1.5 * dt;
+        n.c.z += (ndz / ndist) * 1.5 * dt;
+        n.c.dir = Math.atan2(ndx, ndz);
+        const nstep = Math.sin(t / 100);
+        n.c.legL.rotation.x = nstep * 0.5;
+        n.c.legR.rotation.x = -nstep * 0.5;
+        n.c.armL.rotation.x = -nstep * 0.3;
+        n.c.armR.rotation.x = nstep * 0.3;
+      } else {
+        n.c.legL.rotation.x = 0; n.c.legR.rotation.x = 0;
+        n.c.armL.rotation.x = 0; n.c.armR.rotation.x = 0;
+      }
+      n.c.group.position.set(n.c.x, 0, n.c.z);
+      n.c.group.rotation.y += (n.c.dir - n.c.group.rotation.y) * Math.min(1, dt * 8);
+    }
 
     // mascotas paseando solas
     for (const pet of pets) {
@@ -850,6 +1142,35 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
         } else if (kind === 'laugh') {
           c.group.position.y = Math.abs(Math.sin(t / 100)) * 0.3;
           c.group.rotation.x = Math.sin(t / 140) * 0.14;
+        } else if (kind === 'ride' && c.action.ride) {
+          const rd = c.action.ride;
+          let pz: number; let py = 0; let rot = 0;
+          if (elapsed < durA * 0.42) {
+            const u = elapsed / (durA * 0.42);
+            pz = lerp(rd.zBase, rd.zTop, u);
+            py = rd.yTop * u;
+            rot = Math.PI;
+          } else if (elapsed < durA * 0.62) {
+            pz = rd.zTop;
+            py = rd.yTop;
+            rot = Math.PI;
+            if (!rd.waved) {
+              rd.waved = true;
+              floatText({ x: rd.x + 0.8, z: rd.zTop }, '🙌 ¡Hola desde arriba!');
+              heartsFx({ x: rd.x, z: rd.zTop }, 3);
+              addHearts(3);
+              beep(760, 0.1);
+            }
+          } else {
+            const u = (elapsed - durA * 0.62) / (durA * 0.38);
+            pz = lerp(rd.zTop, rd.zBase, u);
+            py = rd.yTop * (1 - u);
+            rot = 0;
+          }
+          c.group.position.set(rd.x, py, pz);
+          c.group.rotation.y = rot;
+          c.legL.rotation.x = Math.sin(t / 110) * 0.22;
+          c.legR.rotation.x = -Math.sin(t / 110) * 0.22;
         } else if (kind === 'dance') {
           c.group.rotation.y = c.dir + Math.sin(t / 130) * 0.7;
           c.group.position.y = Math.abs(Math.sin(t / 130)) * 0.35;
@@ -868,6 +1189,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           c.group.rotation.y = c.dir;
         }
         if (elapsed >= durA) {
+          const rideEnd = kind === 'ride' ? c.action.ride : undefined;
           const wasSleep = kind === 'sleep' && c.action.bed && c.action.back;
           const back = c.action.back;
           c.action = undefined;
@@ -877,6 +1199,12 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           c.armL.rotation.z = 0; c.armR.rotation.z = 0;
           c.legL.rotation.x = 0; c.legR.rotation.x = 0;
           c.idleNext = performance.now() + 6000 + Math.random() * 9000;
+          if (rideEnd) {
+            c.x = rideEnd.x;
+            c.z = rideEnd.zBase;
+            c.dir = 0;
+            c.group.position.set(c.x, 0, c.z);
+          }
           if (wasSleep && back) {
             // despierta al pie de la cama y vuelve andando a la estación
             const bed = def.bedSpot!;
@@ -897,6 +1225,8 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           const after = c.walkTo.after;
           c.walkTo = undefined;
           persistPositions();
+          const door = (def.doors ?? []).find((dd) => Math.hypot(c.x - dd.x, c.z - dd.z) < dd.r);
+          if (door) enterDoor(c, door);
           after?.();
         } else {
           c.x += (dx / d) * 2.4 * dt;
@@ -907,15 +1237,18 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           c.legR.rotation.x = -step * 0.7;
           c.armL.rotation.x = -step * 0.5;
           c.armR.rotation.x = step * 0.5;
-          c.group.position.y = Math.abs(step) * 0.09;
+          if (!c.swimming) c.group.position.y = Math.abs(step) * 0.09;
+          applyWater(c, t);
         }
       } else {
         // pasea sola un ratito (estilo Livly/ZEPETO: el mundo vive sin tocarla)
         if (t > c.idleNext) {
           c.idleNext = t + 8000 + Math.random() * 10000;
+          let tz = HZ1 + Math.random() * (HZ2 - HZ1);
+          if (def.water && tz < def.water.z + 1.4) tz = def.water.z + 1.8 + Math.random() * 2.5;
           c.walkTo = {
             x: (Math.random() * 2 - 1) * (HX - 1.6),
-            z: HZ1 + Math.random() * (HZ2 - HZ1),
+            z: Math.min(tz, HZ2),
           };
         }
         c.group.scale.y = 1 + Math.sin(t / 420 + c.x) * 0.012;
@@ -943,7 +1276,33 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
       return true;
     },
     petPos: () => pets.map((p) => ({ name: p.def.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })),
-    charState: () => chars.map((c) => ({ name: c.name, x: +c.x.toFixed(2), z: +c.z.toFixed(2), action: c.action?.type ?? null })),
+    charState: () => chars.map((c) => ({ name: c.name, x: +c.x.toFixed(2), z: +c.z.toFixed(2), action: c.action?.type ?? null, visible: c.group.visible })),
+    go(x: number, z: number) {
+      const c = chars[selected];
+      if (!c) return false;
+      c.action = undefined;
+      c.walkTo = { x, z };
+      return true;
+    },
+    ride(id: string) {
+      const lf = (def.lifts ?? []).find((x) => x.id === id);
+      const c = chars[selected];
+      if (!lf || !c) return false;
+      c.action = undefined;
+      c.walkTo = { x: lf.x, z: lf.zBase + 0.15, after: () => {
+        c.action = { type: 'ride', dur: 6400, until: performance.now() + 6400, ride: { x: lf.x, zBase: lf.zBase, zTop: lf.zTop, yTop: lf.yTop, waved: false } };
+        beep(500, 0.08);
+      } };
+      return true;
+    },
+    board(id: string) {
+      const vf = (def.vehicles ?? []).find((x) => x.id === id);
+      const c = chars[selected];
+      if (!vf || !c) return false;
+      c.action = undefined;
+      c.walkTo = { x: vf.x, z: vf.z, after: () => boardVehicle(c, vf) };
+      return true;
+    },
   };
 
   function resize() {

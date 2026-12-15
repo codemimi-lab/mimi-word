@@ -277,6 +277,8 @@ export const LOC3: Loc3[] = [
       { id: 'ola', name: 'Ola', color: '#fff', x: 4, z: 6, wander: [[4, 6], [-2, 8], [9, 4], [-9, 1], [2, -3]], msgs: ['🐕 ¡Corre tras las olas!', '🥥 Te trae un coco.', '🏐 ¡Volea la pelota!'] },
       { id: 'sol', name: 'Sol', color: '#e8b25c', x: -10, z: 0, wander: [[-10, 0], [-6, 5], [-11, 6]], msgs: ['🐩 Cava un hoyo enorme.', '💦 Sale sacudiendo arena.'] },
     ],
+    water: { z: -7.4 },
+    doors: [{ x: 1.4, z: 0.4, r: 1.5, label: 'cabaña' }],
     spawns: [[-1, 6], [5, 6.5], [-5, 3]],
     cam: [13, 10, 19],
     lookAt: [0.5, 1.5, -3],
@@ -533,11 +535,15 @@ export const LOC3: Loc3[] = [
     stations: [
       { id: 'helado', label: '🍦 Heladería', x: -6, z: 5, need: 'hunger', boost: 40, anim: 'eat', msgs: ['🍦 ¡Cucurucho triple!', '🍨 Copa de helado con chispas.', '🥤 Batido fresquito de fresa.'] },
       { id: 'tienda', label: '👗 Probarse', x: -8.5, z: -8.4, need: 'happy', boost: 30, anim: 'sit', msgs: ['👗 ¡Te ves genial!', '🧥 La chaqueta elegida es tuya.', '👜 El bolso hace juego todo.'] },
-      { id: 'foto', label: '📸 Escaleras', x: 0, z: 3.6, need: 'happy', boost: 34, anim: 'dance', msgs: ['📸 ¡Foto stylish en las escaleras!', '🕺 Bailas bajando el primer peldaño.', '✨ Eres la estrella del centro.'] },
+      { id: 'foto', label: '📸 Foto', x: 0, z: 3.6, need: 'happy', boost: 34, anim: 'dance', msgs: ['📸 ¡Foto stylish en las escaleras!', '🕺 Bailas bajando el primer peldaño.', '✨ Eres la estrella del centro.'] },
       { id: 'jardin', label: '🌳 Descanso', x: 8.5, z: 4.2, need: 'energy', boost: 24, anim: 'sit', msgs: ['🌳 Merienda bajo el árbol.', '🐦 Los pájaros del jardín cantan.', '☕ Cafecito en la pradera.'] },
     ],
     pets: [
       { id: 'copo', name: 'Copo', color: '#fff', x: 0, z: 7, wander: [[0, 7], [-8, 5], [8, 5], [0, 11], [-3, 1]], msgs: ['🐩 Pasea por el centro como una modelo.', '🎀 Lazo nuevo, cortesía de la pelu.', '🍦 Lame una gota de helado.'] },
+    ],
+    lifts: [
+      { id: 'esc1', label: '🛗 Escalera (sube)', x: -2.4, zBase: 4.9, zTop: -4.2, yTop: 4.6, msgs: ['🛗 ¡Arriba, a la primera planta!'] },
+      { id: 'esc2', label: '🛗 Escalera 2', x: 2.4, zBase: 4.9, zTop: -4.2, yTop: 4.6, msgs: ['🛗 ¡Vamonos arriba!'] },
     ],
     spawns: [[-3, 8], [3, 8], [0, 12]],
     cam: [16, 14, 22],
@@ -616,15 +622,15 @@ export const LOC3: Loc3[] = [
       ...[-12, -8, -4, 0, 4, 8, 12].map((x): Prop => ({ kind: 'box', args: [1.6, 0.1, 0.25], color: '#fff', pos: [x, 0.1, 11.4] })),
       ...[-1.2, -0.4, 0.4, 1.2].map((x): Prop => ({ kind: 'box', args: [0.5, 0.1, 3.2], color: '#f4f4f6', pos: [x, 0.1, 11.4] })),
       // ambulancia
-      { kind: 'box', args: [4.6, 2.1, 2.3], color: '#fff', pos: [-5.5, 1.5, 11.6] },
-      { kind: 'box', args: [2, 1.4, 2.1], color: '#e8e8ee', pos: [-8, 1.15, 11.6] },
-      { kind: 'box', args: [4.7, 0.5, 0.14], color: '#ff5c5c', pos: [-5.5, 1.5, 10.42] },
-      { kind: 'box', args: [0.9, 0.28, 0.12], color: '#ff5c5c', pos: [-5.5, 1.9, 10.4] },
+      { kind: 'box', args: [4.6, 2.1, 2.3], color: '#fff', pos: [-5.5, 1.5, 11.6], tag: 'ambulance' },
+      { kind: 'box', args: [2, 1.4, 2.1], color: '#e8e8ee', pos: [-8, 1.15, 11.6], tag: 'ambulance' },
+      { kind: 'box', args: [4.7, 0.5, 0.14], color: '#ff5c5c', pos: [-5.5, 1.5, 10.42], tag: 'ambulance' },
+      { kind: 'box', args: [0.9, 0.28, 0.12], color: '#ff5c5c', pos: [-5.5, 1.9, 10.4], tag: 'ambulance' },
       { kind: 'box', args: [0.28, 0.9, 0.12], color: '#ff5c5c', pos: [-5.5, 1.9, 10.4] },
-      { kind: 'box', args: [1.1, 0.3, 0.5], color: '#4aa8e0', pos: [-7.6, 2.15, 11.6] },
+      { kind: 'box', args: [1.1, 0.3, 0.5], color: '#4aa8e0', pos: [-7.6, 2.15, 11.6], tag: 'ambulance' },
       ...[-7, -4.4].flatMap((x): Prop[] => [
-        { kind: 'cyl', args: [0.55, 0.55, 0.35], color: '#2f2740', pos: [x, 0.55, 10.4], rot: [Math.PI / 2, 0, 0] },
-        { kind: 'cyl', args: [0.55, 0.55, 0.35], color: '#2f2740', pos: [x, 0.55, 12.8], rot: [Math.PI / 2, 0, 0] },
+        { kind: 'cyl', args: [0.55, 0.55, 0.35], color: '#2f2740', pos: [x, 0.55, 10.4], rot: [Math.PI / 2, 0, 0], tag: 'ambulance' },
+        { kind: 'cyl', args: [0.55, 0.55, 0.35], color: '#2f2740', pos: [x, 0.55, 12.8], rot: [Math.PI / 2, 0, 0], tag: 'ambulance' },
       ]),
       // arbolitos voxel en la acera
       ...[-11, -3.5, 3.5, 11].flatMap((x): Prop[] => [
@@ -645,6 +651,14 @@ export const LOC3: Loc3[] = [
     bedSpot: { x: 6, z: 7, y: 1.2 },
     pets: [
       { id: 'duna', name: 'Duna', color: '#8a8a9a', x: -2, z: 4, wander: [[-4, 6], [2, 2], [-8, 3], [6, 5], [-2, -3]], msgs: ['🐈 La gata del hospital ronronea.', '🧶 Hace bolas con las vendas felices.', '😺 "Ronrrón: alta médica."'] },
+    ],
+    npcs: [
+      { name: 'Enf. Ana', parts: { skin: 'claro', hair: 'castano', eyes: 'feliz', mouth: 'sonrisa', clothes: 'camiseta', accessory: 'gorroenf' }, x: -2, z: 3, wander: [[-3, 3], [3, 2], [-6, 5], [1, -3]], msgs: ['👩‍⚕️ "¿Cómo te sientes hoy?"', '💊 "Esta vitamina sabe a fresa."', '🌡️ "¡Estás perfecto, a jugar!"'] },
+      { name: 'Enf. Berta', parts: { skin: 'oscura', hair: 'negro', eyes: 'normal', mouth: 'sonrisa', clothes: 'camiseta', accessory: 'gorroenf' }, x: 7.4, z: -3, wander: [[7.4, -3], [7.4, -1], [10, -2], [5, -3]], msgs: ['🩹 "Unita en la rodilla y a correr."', '🧸 "¿Quieres un osito de valiente?"', '🍎 "Fruta para crecer fuerte."'] },
+      { name: 'Dr. Nico', parts: { skin: 'moreno', hair: 'morado', eyes: 'normal', mouth: 'sonrisa', clothes: 'chaqueta', accessory: 'gafas' }, x: 0, z: 5, wander: [[0, 5], [-4, 6], [4, 4], [6, 2]], msgs: ['👨‍⚕️ "El deporte es la mejor medicina."', '⚽ "¡Alta médica para jugar!"', '🎈 "Aquí solo hay premios y aplausos."'] },
+    ],
+    vehicles: [
+      { id: 'ambu', label: '🚑 ¡A bordo!', x: -8.4, z: 9.6, tag: 'ambulance', dx: 13, dz: 0, msgs: ['🚑 ¡Bip bip! Te dejó en la puerta norte.', '🏥 "Prueba superada: ¡a jugar!"'] },
     ],
     spawns: [[-2, 6], [2, 6.5], [-6, 7]],
     cam: [16, 15, 22],
