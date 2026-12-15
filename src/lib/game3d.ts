@@ -17,11 +17,14 @@ export interface StationDef {
 }
 
 export interface Prop {
-  kind: 'box' | 'cyl' | 'cone' | 'sphere' | 'plane'
-  args: number[] // medidas; plane usa [w,h] y rot
+  kind: 'box' | 'cyl' | 'cone' | 'sphere' | 'plane' | 'text' | 'torus'
+  args: number[] // medidas; plane usa [w,h] y rot; text usa [fontSize]
   color: string
   pos: [number, number, number]
   rot?: [number, number, number]
+  text?: string
+  trans?: boolean // plane: transparente (por defecto true)
+  twoSided?: boolean // box: material de doble cara
 }
 
 export interface PetDef {
@@ -45,6 +48,8 @@ export interface Loc3 {
   pets: PetDef[]
   bedSpot?: { x: number; z: number; y: number }
   spawns: [number, number][]
+  cam?: [number, number, number]
+  lookAt?: [number, number, number]
 }
 
 const SKIN: Record<string, string> = { claro: '#ffd9b3', moreno: '#e6b17e', oscura: '#9b6a45', verde: '#a9e5a0', azul: '#9fc7f0', robot: '#d8dbe8' };
@@ -75,8 +80,10 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   scene.fog = new THREE.Fog(def.sky, 30, 62);
 
   const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 120);
-  camera.position.set(1.5, 13, 17.5);
-  camera.lookAt(0, 1, -1.5);
+  const camPos = def.cam ?? [1.5, 13, 17.5];
+  const camLook = def.lookAt ?? [0, 1, -1.5];
+  camera.position.set(...camPos);
+  camera.lookAt(...camLook);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -87,8 +94,10 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   sun.position.set(-6, 12, 6);
   scene.add(sun);
 
-  const mat = (color: string, rough = 0.9) => new THREE.MeshStandardMaterial({ color, roughness: rough });
-  const box = (w: number, h: number, d: number, color: string) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+  const mat = (color: string, rough = 0.9, twoSided = false) =>
+    new THREE.MeshStandardMaterial({ color, roughness: rough, side: twoSided ? THREE.DoubleSide : THREE.FrontSide });
+  const box = (w: number, h: number, d: number, color: string, rough?: number, twoSided?: boolean) =>
+    new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, rough ?? 0.9, !!twoSided));
 
   // ---------- terreno ----------
   const room = new THREE.Group();
@@ -97,13 +106,18 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   room.add(ground);
 
   for (const p of def.props) {
-    let mesh: THREE.Mesh;
-    if (p.kind === 'box') mesh = box(p.args[0], p.args[1], p.args[2], p.color);
+    let mesh: THREE.Mesh | THREE.Sprite;
+    if (p.kind === 'text') {
+      mesh = makeTextSprite(p.text ?? '', p.args[0] ?? 40, p.color);
+    } else if (p.kind === 'plane') {
+      mesh = new THREE.Mesh(new THREE.PlaneGeometry(p.args[0], p.args[1]), new THREE.MeshBasicMaterial({ color: p.color, transparent: p.trans === false ? false : true, opacity: p.trans === false ? 1 : 0.6, side: THREE.DoubleSide }));
+    } else if (p.kind === 'box') mesh = box(p.args[0], p.args[1], p.args[2], p.color, undefined, p.twoSided);
     else if (p.kind === 'cyl') mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.args[0], p.args[1], p.args[2], 24), mat(p.color));
     else if (p.kind === 'cone') mesh = new THREE.Mesh(new THREE.ConeGeometry(p.args[0], p.args[1], 14), mat(p.color));
     else if (p.kind === 'sphere') mesh = new THREE.Mesh(new THREE.SphereGeometry(p.args[0], 18, 14), mat(p.color));
+    else if ((p.kind as string) === 'torus') mesh = new THREE.Mesh(new THREE.TorusGeometry(p.args[0], p.args[1], 12, 28), mat(p.color));
     else {
-      mesh = new THREE.Mesh(new THREE.PlaneGeometry(p.args[0], p.args[1]), new THREE.MeshBasicMaterial({ color: p.color }));
+      mesh = new THREE.Mesh(new THREE.PlaneGeometry(p.args[0], p.args[1]), new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
     }
     mesh.position.set(...p.pos);
     if (p.rot) mesh.rotation.set(...p.rot);
