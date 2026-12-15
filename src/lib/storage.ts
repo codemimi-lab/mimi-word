@@ -19,6 +19,13 @@ export interface Placement {
   d?: number // dirección: 1 mira a la derecha, -1 a la izquierda
 }
 
+export interface Needs {
+  hunger: number
+  energy: number
+  happy: number
+  ts: number
+}
+
 export interface GameState {
   version: 3
   avatars: Avatar[]
@@ -28,6 +35,7 @@ export interface GameState {
   interactions: number
   photos: number
   claimed: string[]
+  needs: Record<string, Needs>
 }
 
 function starterAvatar(): Avatar {
@@ -57,7 +65,34 @@ function defaultState(): GameState {
     interactions: 0,
     photos: 0,
     claimed: [],
+    needs: {},
   }
+}
+
+// Necesidades de un avatar con DECAIMIENTO por tiempo real transcurrido.
+// Bajan despacio (≈1 punto cada 2 min) y nunca pasan de 0-100.
+export function getNeeds(s: GameState, id: string): Needs {
+  const now = Date.now()
+  const prev = s.needs[id]
+  if (!prev) {
+    const fresh: Needs = { hunger: 70, energy: 80, happy: 75, ts: now }
+    s.needs[id] = fresh
+    return fresh
+  }
+  const mins = (now - prev.ts) / 60000
+  const drop = Math.min(30, mins * 0.5) // hasta 30 de castigo por ausencia
+  const n: Needs = {
+    hunger: clamp(prev.hunger - drop * 1.0),
+    energy: clamp(prev.energy - drop * 0.7),
+    happy: clamp(prev.happy - drop * 0.9),
+    ts: now,
+  }
+  s.needs[id] = n
+  return n
+}
+
+export function clamp(v: number): number {
+  return Math.max(4, Math.min(100, Math.round(v)))
 }
 
 export function loadState(): GameState {
@@ -81,6 +116,7 @@ export function loadState(): GameState {
     }
     if (!Array.isArray(out.visited)) out.visited = []
     if (!Array.isArray(out.claimed)) out.claimed = []
+    if (!out.needs || typeof out.needs !== 'object') out.needs = {}
     if (typeof out.interactions !== 'number') out.interactions = 0
     if (typeof out.photos !== 'number') out.photos = 0
     if (typeof out.hearts !== 'number') out.hearts = 0

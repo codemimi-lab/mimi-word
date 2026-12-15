@@ -12,6 +12,8 @@ const clientData = {
   name: loc.name,
   slots: loc.slots,
   hotspots: loc.hotspots.map((h) => ({ id: h.id, label: h.label, msgs: h.msgs })),
+  stations: loc.stations ?? [],
+  pets: loc.pets ?? [],
 };
 ---
 <Layout>
@@ -24,18 +26,22 @@ const clientData = {
   </div>
 
   <div class="scene-wrap">
+    <div class="needs" id="needs"></div>
     <svg class="scene" id="scene" viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg">
       <g id="art" set:html={loc.art} />
+      <g id="stations"></g>
+      <g id="pets"></g>
       <g id="placed"></g>
       <g id="hotspots" set:html={loc.hotspots.map(hotspotMarker).join('')} />
       <g id="bubbles"></g>
+      <g id="props"></g>
     </svg>
   </div>
 
   <p style="color:#6f6890; margin:10px 4px">
-    👇 Pon avatares desde la barra y <strong>tócalas el suelo para que caminen
-    hasta ahí</strong> (o arrástralas). Tócalas para que reaccionen; los
-    <strong>puntos morados</strong> son objetos del lugar.
+    🍕 Toca una <strong>tarjeta naranja</strong> (o el mueble): tu personaje camina hasta
+    ahí y <strong>hace la acción</strong>. Mantén sus barras verdes para que esté feliz.
+    Toca el suelo para mandarlo pasear; tócalo a él para saludarlo.
   </p>
   <div class="dock" id="dock"></div>
 
@@ -44,7 +50,7 @@ const clientData = {
 
 <script>
   import { avatarInner, avatarSVG, newUid, getPiece, FACE, type CategoryId } from '../../lib/avatar';
-  import { loadState, saveState, refreshHearts, type Placement } from '../../lib/storage';
+  import { loadState, saveState, refreshHearts, getNeeds, clamp, type Placement } from '../../lib/storage';
 
   const LOC = JSON.parse(document.getElementById('loc-data')!.textContent!);
   const state = loadState();
@@ -52,9 +58,13 @@ const clientData = {
 
   const placedLayer = document.getElementById('placed')!;
   const bubblesLayer = document.getElementById('bubbles')!;
+  const stationsLayer = document.getElementById('stations')!;
+  const petsLayer = document.getElementById('pets')!;
+  const propsLayer = document.getElementById('props')!;
+  const needsEl = document.getElementById('needs')!;
   const dockEl = document.getElementById('dock')!;
   const sceneSvg = document.getElementById('scene')!;
-  const MAX = LOC.slots.length as number;
+  const MAX = LOC.slots.length;
 
   const REACTIONS = [
     '💕 ¡Me lo paso genial aquí!',
@@ -64,10 +74,10 @@ const clientData = {
     '🌟 Este es mi sitio favorito.',
   ];
 
-  let placed: Placement[] = ((state.placements[LOC.id] ?? []) as Placement[])
-    .filter((p) => state.avatars.some((a) => a.id === p.id));
-
-  let selected = 0; // quién anda cuando tocas el suelo
+  let placed = ((state.placements[LOC.id] ?? [])).filter((p) => state.avatars.some((a) => a.id === p.id));
+  let selected = 0;
+  let busyWalk = false;
+  const cheered = new Set();
 
   if (!state.visited.includes(LOC.id)) state.visited.push(LOC.id);
 
@@ -82,18 +92,18 @@ const clientData = {
     saveState(state);
   }
 
-  function anchor(i: number): { x: number; y: number; s: number } {
+  function anchor(i) {
     const p = placed[i];
     const slot = LOC.slots[i];
     return { x: p?.x ?? slot.x, y: p?.y ?? slot.y, s: slot.s };
   }
 
-  function clampX(v: number) { return Math.max(70, Math.min(410, v)); }
-  function clampY(v: number) { return Math.max(205, Math.min(318, v)); }
+  const clampX = (v) => Math.max(70, Math.min(410, v));
+  const clampYf = (v) => Math.max(205, Math.min(318, v));
 
-  // ---------- sonidos sintetizados (WebAudio, sin archivos) ----------
-  let actx: AudioContext | null = null;
-  function beep(freq = 520, dur = 0.07, type: OscillatorType = 'sine', vol = 0.045) {
+  // ---------- sonidos ----------
+  let actx = null;
+  function beep(freq = 520, dur = 0.07, type = 'sine', vol = 0.045) {
     try {
       actx = actx ?? new AudioContext();
       const o = actx.createOscillator();
@@ -106,10 +116,10 @@ const clientData = {
       g.connect(actx.destination);
       o.start();
       o.stop(actx.currentTime + dur);
-    } catch { /* audio no disponible: silencio */ }
+    } catch { /* sin audio */ }
   }
 
-  function toast(msg: string) {
+  function toast(msg) {
     document.querySelector('.toast')?.remove();
     const t = document.createElement('div');
     t.className = 'toast';
@@ -118,8 +128,8 @@ const clientData = {
     setTimeout(() => t.remove(), 2300);
   }
 
-  function heartBurst(clientX: number, clientY: number) {
-    for (let i = 0; i < 3; i++) {
+  function heartBurst(clientX, clientY, n = 3) {
+    for (let i = 0; i < n; i++) {
       const s = document.createElement('span');
       s.className = 'heart-fx';
       s.textContent = ['💗', '💖', '✨'][i % 3];
@@ -131,14 +141,14 @@ const clientData = {
     }
   }
 
-  function addHeart() {
-    state.hearts += 1;
+  function addHearts(n = 1) {
+    state.hearts += n;
     state.interactions += 1;
     saveState(state);
     refreshHearts(state.hearts);
   }
 
-  function bubbleAt(index: number, text: string) {
+  function bubbleAt(index, text) {
     const a = anchor(index);
     if (!a) return;
     const headY = a.y - 170 * a.s;
@@ -150,12 +160,19 @@ const clientData = {
       <path d="M${cx - 7} ${headY - 18} L${cx} ${headY - 8} L${cx + 7} ${headY - 18} Z" fill="#fff" stroke="#3a2f4a" stroke-width="2.5"/>
       <text class="speech" x="${cx}" y="${headY - 30}" font-size="14" text-anchor="middle" fill="#3b3552">${text}</text>`;
     bubblesLayer.appendChild(g);
-    setTimeout(() => g.remove(), 2400);
+    setTimeout(() => g.remove(), 2600);
   }
 
-  // ---------- dibujo de los personajes ----------
+  function svgPoint(e) {
+    const pt = sceneSvg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    return pt.matrixTransform(sceneSvg.getScreenCTM().inverse());
+  }
 
-  function transformFor(i: number, x?: number, y?: number): string {
+  // ---------- personaje ----------
+
+  function transformFor(i, x, y) {
     const a = anchor(i);
     const px = x ?? a.x;
     const py = y ?? a.y;
@@ -163,7 +180,7 @@ const clientData = {
     return `translate(${px} ${py}) scale(${d * a.s} ${a.s}) translate(-100 -240)`;
   }
 
-  function blinkOverlay(av: (typeof state.avatars)[number], c: string): string {
+  function blinkOverlay(av, c) {
     const eyes = av.parts.eyes;
     if (eyes !== 'normal' && eyes !== 'guino') return '';
     return `<g class="blink" style="animation-delay:${(1.1 + Math.random() * 2.5).toFixed(2)}s">
@@ -177,72 +194,82 @@ const clientData = {
   function renderPlaced() {
     placedLayer.innerHTML = placed
       .map((p, i) => {
-        const av = state.avatars.find((a) => a.id === p.id)!;
-        const skinC = getPiece('skin' as CategoryId, av.parts.skin).color ?? '#ffd9b3';
-        return `<g class="placed" data-i="${i}" transform="${transformFor(i)}" role="button" tabindex="0" aria-label="${av.name}">
+        const av = state.avatars.find((a) => a.id === p.id);
+        const skinC = getPiece('skin', av.parts.skin).color ?? '#ffd9b3';
+        const sel = i === selected ? ' sel' : '';
+        return `<g class="placed${sel}" data-i="${i}" transform="${transformFor(i)}" role="button" tabindex="0" aria-label="${av.name}">
           <g class="bob" style="animation-delay:${(i * 0.6).toFixed(1)}s">${avatarInner(av.parts, newUid(), false)}${blinkOverlay(av, skinC)}</g>
         </g>`;
       })
       .join('');
-    (placedLayer.querySelectorAll('.placed') as NodeListOf<SVGGElement>).forEach(bindPointer);
+    placedLayer.querySelectorAll('.placed').forEach(bindPointer);
   }
 
-  // ---------- puntero: arrastrar, tocar, andar ----------
-
-  function svgPoint(e: PointerEvent): { x: number; y: number } {
-    const pt = sceneSvg.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const m = sceneSvg.getScreenCTM();
-    const p = pt.matrixTransform(m!.inverse());
-    return { x: p.x, y: p.y };
+  function propAt(i, emoji, big = true) {
+    const a = anchor(i);
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', a.x + 26);
+    t.setAttribute('y', a.y - 150 * a.s);
+    t.setAttribute('font-size', big ? 30 : 22);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('class', 'prop');
+    t.textContent = emoji;
+    propsLayer.appendChild(t);
+    setTimeout(() => t.remove(), 1700);
   }
 
-  interface Pt { x: number; y: number }
-
-  function walkTo(i: number, target: Pt, sound = true) {
-    const g = placedLayer.querySelector(`.placed[data-i="${i}"]`) as SVGGElement | null;
+  function walkTo(i, target, onDone, sound = true) {
+    const g = placedLayer.querySelector(`.placed[data-i="${i}"]`);
     if (!g) return;
     const start = anchor(i);
     const tx = clampX(target.x);
-    const ty = clampY(target.y);
+    const ty = clampYf(target.y);
     const dist = Math.hypot(tx - start.x, ty - start.y);
-    if (dist < 4) return;
+    if (dist < 6) { onDone?.(); return; }
+    busyWalk = true;
     placed[i].d = tx < start.x ? -1 : 1;
-    g.setAttribute('transform', transformFor(i, start.x, start.y));
-    const dur = Math.max(300, dist / 0.09); // ~90 px/s
+    const dur = Math.max(300, dist / 0.09);
     const t0 = performance.now();
     let lastStep = 0;
-    const stepAnim = (now: number) => {
+    const step = (now) => {
       const p = Math.min(1, (now - t0) / dur);
       const x = start.x + (tx - start.x) * p;
-      const y = start.y + (ty - start.y) * p - Math.abs(Math.sin(p * Math.PI * (dist / 40))) * 7;
+      const y = start.y + (ty - start.y) * p - Math.abs(Math.sin(p * Math.PI * Math.max(2, dist / 45))) * 7;
       placed[i].x = x;
       placed[i].y = y;
       g.setAttribute('transform', transformFor(i, x, y));
       if (sound && now - lastStep > 150) { lastStep = now; beep(170, 0.05, 'triangle', 0.03); }
-      if (p < 1) requestAnimationFrame(stepAnim);
-      else persist();
+      if (p < 1) requestAnimationFrame(step);
+      else { busyWalk = false; persist(); onDone?.(); }
     };
-    requestAnimationFrame(stepAnim);
+    requestAnimationFrame(step);
   }
 
-  function touchCharacter(i: number) {
-    const g = placedLayer.querySelector(`.placed[data-i="${i}"]`) as SVGGElement | null;
-    if (!g) return;
+  function select(i) {
     selected = i;
-    g.classList.remove('jump');
-    void g.getBoundingClientRect(); // reiniciar animación
-    g.classList.add('jump');
+    placedLayer.querySelectorAll('.placed').forEach((el) =>
+      el.classList.toggle('sel', Number(el.getAttribute('data-i')) === i),
+    );
+    renderNeeds();
+  }
+
+  function touchCharacter(i) {
+    const g = placedLayer.querySelector(`.placed[data-i="${i}"]`);
+    if (!g) return;
+    select(i);
+    const bob = g.querySelector('.bob');
+    bob.classList.remove('act-poke');
+    void bob.getBoundingClientRect();
+    bob.classList.add('act-poke');
     const a = anchor(i);
     const r = sceneSvg.getBoundingClientRect();
     heartBurst(r.left + (a.x / 480) * r.width, r.top + ((a.y - 120 * a.s) / 320) * r.height);
     bubbleAt(i, REACTIONS[Math.floor(Math.random() * REACTIONS.length)]);
-    beep(660, 0.09, 'sine');
-    addHeart();
+    beep(660, 0.09);
+    addHearts();
   }
 
-  function bindPointer(g: SVGGElement) {
+  function bindPointer(g) {
     g.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       e.preventDefault();
@@ -251,17 +278,16 @@ const clientData = {
       const a = anchor(i);
       const off = { x: a.x - startPt.x, y: a.y - startPt.y };
       let moved = false;
-      try { g.setPointerCapture(e.pointerId); } catch { /* sin captura (ratón) */ }
-
-      const onMove = (ev: PointerEvent) => {
+      try { g.setPointerCapture(e.pointerId); } catch { /* ok */ }
+      const onMove = (ev) => {
         const p = svgPoint(ev);
         const nx = clampX(p.x + off.x);
-        const ny = clampY(p.y + off.y);
+        const ny = clampYf(p.y + off.y);
         if (Math.hypot(nx - a.x, ny - a.y) > 4) moved = true;
         if (!moved) return;
+        placed[i].d = nx < placed[i].x ? -1 : 1;
         placed[i].x = nx;
         placed[i].y = ny;
-        if (nx !== a.x) placed[i].d = nx < (placed[i].x ?? a.x) ? (nx < a.x ? -1 : 1) : placed[i].d ?? 1;
         g.setAttribute('transform', transformFor(i, nx, ny));
       };
       const onUp = () => {
@@ -282,15 +308,167 @@ const clientData = {
     });
   }
 
-  // tocar el suelo -> el personaje seleccionado camina hasta ahí
-  sceneSvg.addEventListener('pointerdown', (e) => {
-    const t = e.target as Element;
-    if (t.closest('.placed') || t.closest('.hs')) return;
-    if (!placed.length) { toast('Pon primero un avatar desde la barra de abajo 👇'); return; }
-    const p = svgPoint(e);
-    if (p.y < 180) return; // solo la zona "jugable" (suelo)
-    if (selected >= placed.length) selected = 0;
-    walkTo(selected, p);
+  // ---------- necesidades ----------
+
+  const NEED_META = {
+    hunger: { emoji: '🍖', label: 'Comida' },
+    energy: { emoji: '⚡', label: 'Energía' },
+    happy: { emoji: '😊', label: 'Ánimo' },
+  };
+
+  function renderNeeds() {
+    const p = placed[selected];
+    if (!p) { needsEl.innerHTML = ''; return; }
+    const av = state.avatars.find((a) => a.id === p.id);
+    const n = getNeeds(state, av.id);
+    saveState(state);
+    needsEl.innerHTML = `<div class="needs-name">${av.name}</div>` + Object.entries(NEED_META).map(([k, m]) => {
+      const v = n[k];
+      const tone = v > 60 ? 'good' : v > 30 ? 'ok' : 'bad';
+      return `<div class="need-row" title="${m.label}">
+        <span class="need-emoji">${m.emoji}</span>
+        <span class="bar"><span class="fill ${tone}" style="width:${v}%"></span></span>
+      </div>`;
+    }).join('');
+  }
+
+  function checkHappy(i) {
+    const p = placed[i];
+    if (!p) return;
+    const av = state.avatars.find((a) => a.id === p.id);
+    const n = getNeeds(state, av.id);
+    if (n.hunger >= 75 && n.energy >= 75 && n.happy >= 75 && !cheered.has(av.id)) {
+      cheered.add(av.id);
+      const g = placedLayer.querySelector(`.placed[data-i="${i}"]`);
+      g?.classList.add('glow');
+      bubbleAt(i, '🤗 ¡Me siento FENOMENAL!');
+      propAt(i, '🌟');
+      addHearts(5);
+      beep(784, 0.12); setTimeout(() => beep(988, 0.14), 130);
+      const r = sceneSvg.getBoundingClientRect();
+      const a = anchor(i);
+      heartBurst(r.left + (a.x / 480) * r.width, r.top + ((a.y - 160 * a.s) / 320) * r.height, 5);
+    }
+  }
+
+  // ---------- estaciones ----------
+
+  function renderStations() {
+    stationsLayer.innerHTML = (LOC.stations ?? []).map((s, idx) => {
+      const chipY = s.stand.y - (idx % 2 === 0 ? 122 : 168); // alturas alternas: sin solaparse
+      return `
+      <g class="station" data-id="${s.id}" tabindex="0" role="button" aria-label="${s.label}" style="cursor:pointer">
+        <rect x="${s.stand.x - 44}" y="${chipY - 22}" width="88" height="30" rx="15" class="st-chip" fill="#fff" stroke="#e8963a" stroke-width="3"/>
+        <text x="${s.stand.x}" y="${chipY - 1}" font-size="15" text-anchor="middle" fill="#3b3552" font-weight="700">${s.emoji} ${s.label}</text>
+        <path d="M${s.stand.x - 6} ${chipY + 8} L${s.stand.x} ${chipY + 16} L${s.stand.x + 6} ${chipY + 8} Z" fill="#fff" stroke="#e8963a" stroke-width="2.5"/>
+        <line x1="${s.stand.x}" y1="${chipY + 14}" x2="${s.stand.x}" y2="${s.stand.y - 22}" stroke="#e8963a" stroke-width="2" stroke-dasharray="3 4" opacity="0.7"/>
+        <circle cx="${s.stand.x}" cy="${s.stand.y}" r="16" fill="none" stroke="#e8963a" stroke-width="3" opacity="0.7">
+          <animate attributeName="r" values="12;20;12" dur="1.8s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.7;0.15;0.7" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+      </g>`;
+    }).join('');
+
+    stationsLayer.querySelectorAll('.station').forEach((el) => {
+      const act = () => {
+        const st = (LOC.stations ?? []).find((s) => s.id === el.dataset.id);
+        if (!st) return;
+        if (!placed.length) { toast('Pon primero un avatar 👇'); return; }
+        if (busyWalk) return;
+        const i = selected < placed.length ? selected : 0;
+        select(i);
+        walkTo(i, { x: st.stand.x, y: st.stand.y }, () => doAction(i, st));
+      };
+      el.addEventListener('click', act);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } });
+    });
+  }
+
+  function doAction(i, st) {
+    const g = placedLayer.querySelector(`.placed[data-i="${i}"]`);
+    if (!g) return;
+    const bob = g.querySelector('.bob');
+    bob.classList.remove('act-eat', 'act-sleep', 'act-dance', 'act-sit', 'act-bath');
+    void bob.getBoundingClientRect();
+    bob.classList.add('act-' + st.anim);
+    propAt(i, st.emoji);
+    const pitches = { eat: 520, sleep: 300, dance: 700, sit: 420, bath: 600 };
+    beep(pitches[st.anim] ?? 500, 0.1, 'sine');
+    const msg = st.msgs[Math.floor(Math.random() * st.msgs.length)];
+    setTimeout(() => {
+      bubbleAt(i, msg);
+      const av = state.avatars.find((a) => a.id === placed[i].id);
+      const n = getNeeds(state, av.id);
+      n[st.need] = clamp(n[st.need] + st.boost);
+      n.happy = clamp(n.happy + 4);
+      saveState(state);
+      renderNeeds();
+      addHearts(2);
+      checkHappy(i);
+      const r = sceneSvg.getBoundingClientRect();
+      const a = anchor(i);
+      heartBurst(r.left + (a.x / 480) * r.width, r.top + ((a.y - 100 * a.s) / 320) * r.height);
+    }, 900);
+    setTimeout(() => bob.classList.remove('act-' + st.anim), 3200);
+  }
+
+  // ---------- mascotas ----------
+
+  function renderPets() {
+    petsLayer.innerHTML = (LOC.pets ?? []).map((pe) => `
+      <g class="pet" data-id="${pe.id}" tabindex="0" role="button" aria-label="${pe.label}" style="cursor:pointer">
+        <text x="${pe.x}" y="${pe.y}" font-size="42" text-anchor="middle" class="pet-emoji">${pe.emoji}</text>
+        <text x="${pe.x}" y="${pe.y + 20}" font-size="11" text-anchor="middle" fill="#3b3552" font-weight="700">${pe.label}</text>
+      </g>`).join('');
+    petsLayer.querySelectorAll('.pet').forEach((el) => {
+      const act = (e) => {
+        const pe = (LOC.pets ?? []).find((x) => x.id === el.dataset.id);
+        if (!pe) return;
+        toast(`${pe.label}: ${pe.msgs[Math.floor(Math.random() * pe.msgs.length)]}`);
+        beep(880, 0.06, 'square', 0.02); setTimeout(() => beep(1046, 0.07, 'square', 0.02), 90);
+        const r = sceneSvg.getBoundingClientRect();
+        heartBurst(r.left + (pe.x / 480) * r.width, r.top + (pe.y / 320) * r.height);
+        if (placed.length) {
+          const i = selected < placed.length ? selected : 0;
+          const av = state.avatars.find((a) => a.id === placed[i].id);
+          const n = getNeeds(state, av.id);
+          n.happy = clamp(n.happy + 10);
+          saveState(state);
+          renderNeeds();
+          bubbleAt(i, '🐾 ¡Qué mono!');
+          checkHappy(i);
+        }
+        addHearts();
+      };
+      el.addEventListener('click', act);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(e); } });
+    });
+  }
+
+  // ---------- hotspots ----------
+
+  const hotspotsLayer = document.getElementById('hotspots')!;
+  function onHotspot(h, e) {
+    const data = LOC.hotspots.find((x) => x.id === h.dataset.id);
+    if (!data) return;
+    const msg = data.msgs[Math.floor(Math.random() * data.msgs.length)];
+    toast(`${data.label}: ${msg}`);
+    if (placed.length > 0) {
+      const i = selected < placed.length ? selected : 0;
+      bubbleAt(i, msg);
+    }
+    if (e) heartBurst(e.clientX, e.clientY);
+    beep(440, 0.07, 'square', 0.025);
+    addHearts();
+  }
+  hotspotsLayer.addEventListener('click', (e) => {
+    const g = e.target.closest('.hs');
+    if (g) onHotspot(g, e);
+  });
+  hotspotsLayer.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const g = e.target.closest('.hs');
+    if (g) { e.preventDefault(); onHotspot(g); }
   });
 
   // ---------- dock ----------
@@ -298,7 +476,8 @@ const clientData = {
   function renderDock() {
     dockEl.innerHTML = '';
     for (const av of state.avatars) {
-      const inScene = placed.some((p) => p.id === av.id);
+      const idx = placed.findIndex((p) => p.id === av.id);
+      const inScene = idx >= 0;
       const wrap = document.createElement('div');
       wrap.className = 'dock-av';
       const btn = document.createElement('button');
@@ -315,15 +494,13 @@ const clientData = {
           if (placed.length >= MAX) { toast(`La escena está llena (${MAX}). Quita a alguien primero 🙂`); return; }
           placed.push({ id: av.id });
           selected = placed.length - 1;
-          addHeart();
-          beep(523, 0.09, 'sine');
-          const r = sceneSvg.getBoundingClientRect();
-          const a = anchor(placed.length - 1);
-          heartBurst(r.left + (a.x / 480) * r.width, r.top + ((a.y - 80 * a.s) / 320) * r.height);
+          addHearts();
+          beep(523, 0.09);
         }
         persist();
         renderPlaced();
         renderDock();
+        renderNeeds();
       });
       wrap.append(btn, label);
       dockEl.appendChild(wrap);
@@ -336,40 +513,26 @@ const clientData = {
     dockEl.appendChild(add);
   }
 
-  // ---------- hotspots ----------
-
-  const hotspotsLayer = document.getElementById('hotspots')!;
-  function onHotspot(h: HTMLElement, e?: PointerEvent) {
-    const data = LOC.hotspots.find((x: { id: string }) => x.id === h.dataset.id);
-    if (!data) return;
-    const msg = data.msgs[Math.floor(Math.random() * data.msgs.length)];
-    toast(`${data.label}: ${msg}`);
-    if (placed.length > 0) {
-      const i = selected < placed.length ? selected : 0;
-      bubbleAt(i, msg);
-      const a = anchor(i);
-      walkTo(i, { x: h.dataset ? Number(h.querySelector('circle')?.getAttribute('cx') ?? a.x) : a.x, y: Math.max(a.y, 210) }, false);
-    }
-    if (e) heartBurst(e.clientX, e.clientY);
-    beep(440, 0.07, 'square', 0.025);
-    addHeart();
-  }
-  hotspotsLayer.addEventListener('click', (e) => {
-    const g = (e.target as Element).closest('.hs') as HTMLElement | null;
-    if (g) onHotspot(g, e as PointerEvent);
-  });
-  hotspotsLayer.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    const g = (e.target as Element).closest('.hs') as HTMLElement | null;
-    if (g) { e.preventDefault(); onHotspot(g); }
+  // tocar el suelo -> andar
+  sceneSvg.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if (t.closest('.placed') || t.closest('.hs') || t.closest('.station') || t.closest('.pet')) return;
+    if (!placed.length) { toast('Pon primero un avatar desde la barra de abajo 👇'); return; }
+    if (busyWalk) return;
+    const p = svgPoint(e);
+    if (p.y < 180) return;
+    if (selected >= placed.length) selected = 0;
+    walkTo(selected, p);
   });
 
   // ---------- foto y limpiar ----------
 
-  document.getElementById('photo-btn')!.addEventListener('click', () => {
-    const clone = sceneSvg.cloneNode(true) as SVGSVGElement;
+  document.getElementById('photo-btn').addEventListener('click', () => {
+    const clone = sceneSvg.cloneNode(true);
     clone.querySelector('#hotspots')?.remove();
     clone.querySelector('#bubbles')?.remove();
+    clone.querySelector('#props')?.remove();
+    clone.querySelector('#stations')?.remove();
     clone.setAttribute('width', '960');
     clone.setAttribute('height', '640');
     const url = URL.createObjectURL(new Blob([clone.outerHTML], { type: 'image/svg+xml' }));
@@ -385,14 +548,27 @@ const clientData = {
     toast('📸 ¡Foto guardada! +3 💗');
   });
 
-  document.getElementById('clear-btn')!.addEventListener('click', () => {
+  document.getElementById('clear-btn').addEventListener('click', () => {
     placed = [];
     persist();
     renderPlaced();
     renderDock();
+    renderNeeds();
     toast('Escena vaciada. ¡Llévalos a otro lugar! 🧹');
   });
 
   renderPlaced();
   renderDock();
+  renderStations();
+  renderPets();
+  renderNeeds();
+  setInterval(() => {
+    renderNeeds();
+    // vaciar el "cheered" si bajaron las necesidades, para poder celebrar otra vez
+    for (const p of placed) {
+      const n = getNeeds(state, p.id);
+      if (n.hunger < 70 || n.energy < 70 || n.happy < 70) cheered.delete(p.id);
+    }
+    saveState(state);
+  }, 20000);
 </script>

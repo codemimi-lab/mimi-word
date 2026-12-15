@@ -138,6 +138,88 @@ main { max-width: 1040px; margin: 0 auto; padding: 12px 16px 64px; }
 
 .scene-toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 12px; }
 
+/* ---- panel de necesidades ---- */
+.needs {
+  position: absolute; top: 10px; left: 10px; z-index: 5;
+  background: rgb(255 255 255 / 0.92); border-radius: 14px; padding: 8px 10px;
+  box-shadow: var(--shadow); min-width: 130px;
+}
+.needs:empty { display: none; }
+.needs-name { font-weight: 800; font-size: .8rem; margin-bottom: 4px; }
+.need-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+.need-emoji { font-size: .85rem; width: 20px; text-align: center; }
+.bar {
+  flex: 1; height: 10px; border-radius: 999px; background: #eee9f8;
+  overflow: hidden; position: relative;
+}
+.bar .fill {
+  position: absolute; inset: 0 auto 0 0; border-radius: 999px;
+  transition: width .5s ease;
+}
+.bar .fill.good { background: linear-gradient(90deg, #34c77b, #7ce0a8); }
+.bar .fill.ok { background: linear-gradient(90deg, #f5b942, #ffd45e); }
+.bar .fill.bad { background: linear-gradient(90deg, #e05a5a, #ff8a8a); }
+
+/* avatar seleccionado: anillo */
+.placed.sel .bob { filter: drop-shadow(0 0 6px rgb(124 92 255 / 0.8)); }
+.placed.glow .bob { filter: drop-shadow(0 0 10px rgb(255 212 94 / 1)); }
+
+/* ---- acciones del personaje ---- */
+.bob.act-poke { animation: poke 0.45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes poke {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-22px) scale(0.97, 1.05); }
+  60% { transform: translateY(0) scale(1.05, 0.93); }
+}
+.bob.act-eat { animation: nom 0.42s ease-in-out 4; }
+@keyframes nom {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(-3deg); }
+}
+.bob.act-dance { animation: groove 0.5s ease-in-out 5; transform-origin: 50% 100%; }
+@keyframes groove {
+  0%, 100% { transform: rotate(-7deg) translateY(0); }
+  50% { transform: rotate(7deg) translateY(-10px); }
+}
+.bob.act-sleep { animation: snooze 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes snooze {
+  0%, 100% { transform: translateY(6px) scaleY(0.94); }
+  50% { transform: translateY(8px) scaleY(0.92); }
+}
+.bob.act-sit { animation: settle 0.6s ease forwards; transform-origin: 50% 100%; }
+@keyframes settle {
+  to { transform: translateY(14px) scaleY(0.86); }
+}
+.bob.act-bath { animation: splash 0.5s ease-in-out 4; }
+@keyframes splash {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-5deg); }
+  75% { transform: rotate(5deg); }
+}
+
+/* prop flotante que sube y se desvanece */
+.prop { animation: propUp 1.6s ease forwards; }
+@keyframes propUp {
+  0% { opacity: 0; transform: translateY(14px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-42px); }
+}
+
+/* estaciones y mascotas */
+.station text { font-family: var(--font); pointer-events: none; }
+.station:hover .st-chip, .station:focus .st-chip { stroke: #ff5c8a; }
+.pet .pet-emoji { animation: petBob 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes petBob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.04); }
+}
+.pet text { font-family: var(--font); pointer-events: none; }
+.pet:hover .pet-emoji { animation: petWiggle 0.35s ease infinite; }
+@keyframes petWiggle {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
 /* ---- dock de avatares ---- */
 .dock { display: flex; gap: 10px; overflow-x: auto; padding: 12px; background: rgb(255 255 255 / .7); border-radius: var(--radius); margin-top: 12px; }
 .dock-av { flex: 0 0 auto; width: 74px; text-align: center; }

@@ -14,7 +14,28 @@ export interface Hotspot {
 export interface Slot {
   x: number
   y: number
-  s: number // escala del busto (que mide 200x200)
+  s: number // escala del busto (que mide 200x240 con pies abajo)
+}
+
+// Estación de acción: el mueble al que el personaje va y HACE algo.
+export interface Station {
+  id: string
+  label: string
+  emoji: string // prop flotante durante la acción
+  stand: Slot // dónde se planta el personaje
+  need: 'hunger' | 'energy' | 'happy'
+  boost: number
+  anim: 'eat' | 'sleep' | 'dance' | 'sit' | 'bath'
+  msgs: string[]
+}
+
+export interface Pet {
+  id: string
+  label: string
+  emoji: string
+  x: number
+  y: number
+  msgs: string[]
 }
 
 export interface Location {
@@ -26,6 +47,8 @@ export interface Location {
   art: string
   hotspots: Hotspot[]
   slots: Slot[]
+  stations?: Station[]
+  pets?: Pet[]
 }
 
 const FLOOR = (color = '#e0b48a') => `<rect x="0" y="232" width="480" height="88" fill="${color}"/>`
@@ -36,36 +59,51 @@ export const hotspotMarker = (h: Hotspot) =>
      <circle cx="${h.x}" cy="${h.y}" r="9" fill="none" stroke="#7c5cff" stroke-width="2"><animate attributeName="r" from="9" to="18" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" from="0.8" to="0" dur="1.6s" repeatCount="indefinite"/></circle>
    </g>`
 
-const floorSlots: Slot[] = [
-  { x: 120, y: 296, s: 0.66 },
-  { x: 240, y: 306, s: 0.7 },
-  { x: 360, y: 296, s: 0.66 },
-]
+// huecos por defecto de cada salón: ver casa (usa sus slots propios)
 
 export const LOCATIONS: Location[] = [
   {
     id: 'casa',
     name: 'Mi Casa',
     emoji: '🏠',
-    blurb: 'El salón para relajarte con tu familia.',
+    blurb: 'Duerme, come, descansa y baila con tu familia.',
     accent: '#ffb37a',
     art: `
       <rect width="480" height="320" fill="#ffe9d6"/>
       ${FLOOR()}
-      <rect x="30" y="40" width="120" height="90" rx="6" fill="#bfe3ff" stroke="#9ccbe8" stroke-width="4"/>
-      <line x1="90" y1="40" x2="90" y2="130" stroke="#9ccbe8" stroke-width="4"/>
-      <rect x="300" y="150" width="150" height="82" rx="10" fill="#8fd0a0" stroke="#6bb383" stroke-width="4"/>
-      <rect x="300" y="130" width="150" height="34" rx="10" fill="#a7dcb8" stroke="#6bb383" stroke-width="4"/>
-      <rect x="250" y="60" width="120" height="70" rx="4" fill="#2f2740" stroke="#111" stroke-width="4"/>
-      <rect x="262" y="72" width="96" height="46" rx="2" fill="#6bdcff" opacity="0.6"/>
-      <ellipse cx="180" cy="270" rx="120" ry="26" fill="#f2c6a0" opacity="0.6"/>`,
+      <rect x="36" y="38" width="96" height="72" rx="6" fill="#bfe3ff" stroke="#9ccbe8" stroke-width="4"/>
+      <line x1="84" y1="38" x2="84" y2="110" stroke="#9ccbe8" stroke-width="4"/>
+      <rect x="20" y="146" width="16" height="104" rx="6" fill="#b5793f" stroke="#8a5a2c" stroke-width="3"/>
+      <rect x="26" y="196" width="152" height="50" rx="10" fill="#fff" stroke="#d9d4ea" stroke-width="4"/>
+      <rect x="62" y="196" width="116" height="50" rx="10" fill="#ff9ec4" stroke="#e07a9e" stroke-width="4"/>
+      <rect x="34" y="186" width="42" height="26" rx="8" fill="#fff" stroke="#d9d4ea" stroke-width="4"/>
+      <rect x="420" y="118" width="50" height="122" rx="10" fill="#e7f4ff" stroke="#9ccbe8" stroke-width="4"/>
+      <line x1="420" y1="166" x2="470" y2="166" stroke="#9ccbe8" stroke-width="4"/>
+      <line x1="431" y1="134" x2="431" y2="156" stroke="#6f9cc0" stroke-width="4" stroke-linecap="round"/>
+      <line x1="431" y1="178" x2="431" y2="200" stroke="#6f9cc0" stroke-width="4" stroke-linecap="round"/>
+      <rect x="268" y="164" width="130" height="34" rx="12" fill="#a7dcb8" stroke="#6bb383" stroke-width="4"/>
+      <rect x="262" y="188" width="142" height="56" rx="14" fill="#8fd0a0" stroke="#6bb383" stroke-width="4"/>
+      <rect x="284" y="66" width="96" height="60" rx="6" fill="#2f2740" stroke="#111" stroke-width="4"/>
+      <rect x="294" y="76" width="76" height="40" rx="3" fill="#6bdcff" opacity="0.65"/>
+      <ellipse cx="228" cy="288" rx="76" ry="24" fill="#f2c6a0" opacity="0.65"/>`,
     hotspots: [
-      { id: 'tv', x: 310, y: 95, r: 40, label: 'Tele', msgs: ['📺 ¡Pum! La tele muestra tu cartoon favorito.', '🍿 La peli está en su mejor escena.', '🔊 Sube el volumen, que empieza lo bueno.'] },
-      { id: 'sofa', x: 375, y: 190, r: 40, label: 'Sofá', msgs: ['🛋️ Te tumbas en el sofá... qué blandito.', '😴 ¡Siesta exprés!', '🐈 Un gato aparece y se hace un ovillo contigo.'] },
-      { id: 'ventana', x: 90, y: 85, r: 34, label: 'Ventana', msgs: ['🌤️ Afuera brilla el sol.', '🌈 ¡Un arcoíris al fondo del jardín!', '🕊️ Pasan unos pajaritos cantando.'] },
-      { id: 'tapete', x: 180, y: 272, r: 30, label: 'Alfombra', msgs: ['🧎 Bailas sobre la alfombra.', '🎮 ¡Hora de videojuegos en el suelo!', '🐶 Ruedas por la alfombra de puro feliz.'] },
+      { id: 'ventana', x: 84, y: 74, r: 32, label: 'Ventana', msgs: ['🌤️ Afuera brilla el sol.', '🌈 ¡Un arcoíris al fondo del jardín!', '🕊️ Pasan unos pajaritos cantando.'] },
+      { id: 'cuadro', x: 190, y: 96, r: 24, label: 'Pared', msgs: ['🖼️ Tu dibujo favorito encajado en la pared.', '📚 La estantería tiene tus cuentos.'] },
     ],
-    slots: floorSlots,
+    stations: [
+      { id: 'cama', label: 'Cama', emoji: '😴', stand: { x: 172, y: 292, s: 0.66 }, need: 'energy', boost: 45, anim: 'sleep', msgs: ['😴 ¡Qué buen sueño! Energía recargada.', '🛏️ Te arropas con la manta rosita.', '🌙 Soñás con un mundo de caramelos.'] },
+      { id: 'nevera', label: 'Comer', emoji: '🍕', stand: { x: 402, y: 302, s: 0.68 }, need: 'hunger', boost: 40, anim: 'eat', msgs: ['🍕 ¡Ñam ñam! La merienda perfecta.', '🥛 Sirves dos vasos de leche.', '🍎 Cruj cruj... qué manzana más rica.'] },
+      { id: 'sofa', label: 'Sofá', emoji: '🧸', stand: { x: 336, y: 296, s: 0.66 }, need: 'energy', boost: 22, anim: 'sit', msgs: ['🛋️ Te acurrucas con tu peluche.', '📖 Un ratito de lectura relajada.', '🐈 El gatito del sofá ronronea.'] },
+      { id: 'tele', label: 'Bailar', emoji: '🕺', stand: { x: 240, y: 296, s: 0.68 }, need: 'happy', boost: 35, anim: 'dance', msgs: ['🕺 ¡Tu baile de la suerte funciona!', '🎶 Bailes el estribillo entero tres veces.', '💃 ¡Todos te aplauden el paso nuevo!'] },
+    ],
+    pets: [
+      { id: 'toby', label: 'Toby', emoji: '🐶', x: 80, y: 312, msgs: ['🐶 ¡Toby mueve la cola loco de contento!', '🦴 Toby te trae su hueso favorito.', '🐾 Te lame la mano y pide mimos.', '🎾 ¡Toby persigue su sombra!'] },
+    ],
+    slots: [
+      { x: 220, y: 300, s: 0.66 },
+      { x: 320, y: 306, s: 0.7 },
+      { x: 400, y: 296, s: 0.62 },
+    ],
   },
   {
     id: 'parque',
