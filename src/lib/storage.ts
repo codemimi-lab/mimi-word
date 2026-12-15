@@ -16,6 +16,7 @@ export interface Placement {
   id: string
   x?: number
   y?: number
+  d?: number // dirección: 1 mira a la derecha, -1 a la izquierda
 }
 
 export interface GameState {

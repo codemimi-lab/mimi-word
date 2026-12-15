@@ -37,9 +37,9 @@ export const hotspotMarker = (h: Hotspot) =>
    </g>`
 
 const floorSlots: Slot[] = [
-  { x: 120, y: 214, s: 0.86 },
-  { x: 240, y: 220, s: 0.92 },
-  { x: 360, y: 214, s: 0.86 },
+  { x: 120, y: 296, s: 0.66 },
+  { x: 240, y: 306, s: 0.7 },
+  { x: 360, y: 296, s: 0.66 },
 ]
 
 export const LOCATIONS: Location[] = [
@@ -97,9 +97,9 @@ export const LOCATIONS: Location[] = [
       { id: 'sol', x: 410, y: 60, r: 26, label: 'Sol', msgs: ['☀️ ¡Qué calorcito tan rico!', '🧴 No olvides la crema solar.', '🌞 Te pones las gafas de sol.'] },
     ],
     slots: [
-      { x: 150, y: 210, s: 0.82 },
-      { x: 240, y: 248, s: 0.92 },
-      { x: 430, y: 224, s: 0.82 },
+      { x: 150, y: 292, s: 0.64 },
+      { x: 240, y: 302, s: 0.7 },
+      { x: 430, y: 292, s: 0.64 },
     ],
   },
   {
@@ -125,9 +125,9 @@ export const LOCATIONS: Location[] = [
       { id: 'palmera', x: 420, y: 160, r: 30, label: 'Palmera', msgs: ['🥥 Cae un coco de la palmera.', '🌴 Te refugias a la sombra.', '🦜 Un lorito saludar desde arriba.'] },
     ],
     slots: [
-      { x: 130, y: 250, s: 0.82 },
-      { x: 250, y: 250, s: 0.9 },
-      { x: 360, y: 250, s: 0.82 },
+      { x: 130, y: 300, s: 0.66 },
+      { x: 250, y: 308, s: 0.7 },
+      { x: 360, y: 300, s: 0.66 },
     ],
   },
   {
@@ -155,9 +155,9 @@ export const LOCATIONS: Location[] = [
       { id: 'mesa', x: 200, y: 240, r: 30, label: 'Pupitre', msgs: ['🧩 Haces un puzle con tu amigo.', '🖍️ Colorea una galaxia entera.', '🤝 Organizáis un juego nuevo.'] },
     ],
     slots: [
-      { x: 130, y: 210, s: 0.82 },
-      { x: 250, y: 214, s: 0.9 },
-      { x: 380, y: 250, s: 0.8 },
+      { x: 130, y: 300, s: 0.66 },
+      { x: 250, y: 308, s: 0.7 },
+      { x: 390, y: 300, s: 0.64 },
     ],
   },
   {
@@ -182,9 +182,9 @@ export const LOCATIONS: Location[] = [
       { id: 'lavado', x: 130, y: 260, r: 30, label: 'Lavado', msgs: ['🫧 Te lavan el pelo con mucha espuma.', '💆 Masaje capilar relajante.', '🌸 Hueles a fresas.'] },
     ],
     slots: [
-      { x: 120, y: 214, s: 0.86 },
-      { x: 250, y: 220, s: 0.92 },
-      { x: 410, y: 214, s: 0.82 },
+      { x: 120, y: 300, s: 0.66 },
+      { x: 250, y: 308, s: 0.7 },
+      { x: 410, y: 300, s: 0.64 }
     ],
   },
   {
@@ -214,9 +214,9 @@ export const LOCATIONS: Location[] = [
       { id: 'vitrina', x: 55, y: 57, r: 20, label: 'Letrero', msgs: ['✨ "Hoy: día de caprichos", dice el cartel.', '🎈 Hay globos de colores en la puerta.', '📣 ¡Ofertas de risa: todo cuesta corazones!'] },
     ],
     slots: [
-      { x: 110, y: 218, s: 0.86 },
-      { x: 245, y: 250, s: 0.92 },
-      { x: 400, y: 218, s: 0.82 },
+      { x: 110, y: 302, s: 0.66 },
+      { x: 245, y: 310, s: 0.7 },
+      { x: 400, y: 300, s: 0.64 }
     ],
   },
   {
@@ -246,9 +246,9 @@ export const LOCATIONS: Location[] = [
       { id: 'luz', x: 120, y: 118, r: 16, label: 'Luz de control', msgs: ['🔦 Te miran los ojos con la lucecita.', '👁️ "Di treinta y tres", todo correcto.'] },
     ],
     slots: [
-      { x: 240, y: 252, s: 0.9 },
-      { x: 110, y: 232, s: 0.8 },
-      { x: 380, y: 252, s: 0.84 },
+      { x: 240, y: 308, s: 0.7 },
+      { x: 110, y: 300, s: 0.64 },
+      { x: 390, y: 302, s: 0.66 }
     ],
   },
   {
@@ -280,9 +280,9 @@ export const LOCATIONS: Location[] = [
       { id: 'pelota', x: 330, y: 252, r: 18, label: 'Pelota', msgs: ['⚽ Lanzas lejos: ¡todos corriendo!', '🎉 ¡Tu perrito la atrapa en el aire!', '🥎 La pelota rueda hasta el arenero.'] },
     ],
     slots: [
-      { x: 150, y: 256, s: 0.88 },
-      { x: 300, y: 260, s: 0.92 },
-      { x: 430, y: 256, s: 0.82 },
+      { x: 150, y: 302, s: 0.66 },
+      { x: 300, y: 310, s: 0.7 },
+      { x: 425, y: 300, s: 0.64 }
     ],
   },
 ]
