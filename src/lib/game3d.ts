@@ -100,6 +100,7 @@ export interface Loc3 {
   spawns: [number, number][]
   cam?: [number, number, number]
   lookAt?: [number, number, number]
+  night?: boolean
 }
 
 const SKIN: Record<string, string> = { claro: '#ffd9b3', moreno: '#e6b17e', oscura: '#9b6a45', verde: '#a9e5a0', azul: '#9fc7f0', robot: '#d8dbe8' };
@@ -182,11 +183,13 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   mount.appendChild(renderer.domElement);
 
   // luz cálida tipo aula acogedora: emisferio cremoso + sol suave + ambiental
-  scene.add(new THREE.HemisphereLight('#fff4e2', '#b89a86', 1.32));
+  const hemi = new THREE.HemisphereLight('#fff4e2', '#b89a86', 1.32);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffe6c4', 0.95);
   sun.position.set(-6, 12, 6);
   scene.add(sun);
-  scene.add(new THREE.AmbientLight('#ffedda', 0.32));
+  const amb = new THREE.AmbientLight('#ffedda', 0.32);
+  scene.add(amb);
 
   const mat = (color: string, rough = 0.9, twoSided = false) =>
     new THREE.MeshStandardMaterial({ color, roughness: rough, side: twoSided ? THREE.DoubleSide : THREE.FrontSide });
@@ -1183,6 +1186,74 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     }
   });
 
+  // ---------- ciclo dia/noche (solo si el lugar lo activa) ----------
+  let nightFx: ((t: number, dt: number) => void) | null = null;
+  if (def.night) {
+    const skyDay = new THREE.Color(def.sky);
+    const skyNight = new THREE.Color('#20264a');
+    const skyTmp = new THREE.Color();
+    const GOLD = new THREE.Color('#ffd76b');
+
+    const moonMat = new THREE.MeshBasicMaterial({ color: '#f4f0c0', transparent: true, opacity: 0 });
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.8, 20, 16), moonMat);
+    moon.position.set(-46, 46, -74);
+    scene.add(moon);
+    const starMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 });
+    for (let k = 0; k < 60; k++) {
+      const st = new THREE.Mesh(new THREE.SphereGeometry(0.3 + Math.random() * 0.25, 6, 6), starMat);
+      const a = Math.random() * Math.PI * 2;
+      const r = 55 + Math.random() * 45;
+      st.position.set(Math.cos(a) * r, 28 + Math.random() * 42, -30 + Math.sin(a) * r * 0.6);
+      scene.add(st);
+    }
+
+    const glowMeshes = [...(tagMap['windows'] ?? []), ...(tagMap['lamps'] ?? [])];
+    for (const m of glowMeshes) {
+      const mm = m.material as THREE.MeshBasicMaterial;
+      m.userData.c0 = mm.color.clone();
+    }
+
+    let dayN = 0;
+    let manual: number | null = null;
+    const TC = 240;
+    const t0 = performance.now();
+
+    nightFx = (t: number, dt: number) => {
+      const phase = (((t - t0) / 1000) % TC) / TC;
+      const auto = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+      const target = manual ?? auto;
+      dayN += (target - dayN) * Math.min(1, dt * 1.4);
+      skyTmp.copy(skyDay).lerp(skyNight, dayN);
+      scene.background = skyTmp.clone();
+      if (scene.fog) (scene.fog as THREE.Fog).color.copy(skyTmp);
+      sun.intensity = 0.95 - 0.8 * dayN;
+      hemi.intensity = 1.32 - 0.95 * dayN;
+      amb.intensity = 0.32 - 0.16 * dayN;
+      moonMat.opacity = dayN;
+      starMat.opacity = dayN * 0.9;
+      for (const m of glowMeshes) {
+        const mm = m.material as THREE.MeshBasicMaterial;
+        mm.color.copy(m.userData.c0 as THREE.Color).lerp(GOLD, dayN * 0.92);
+      }
+    };
+
+    const nightBtn = document.createElement('button');
+    nightBtn.className = 'emote-btn';
+    nightBtn.innerHTML = '<span>🌙</span><small>Día/Noche</small>';
+    nightBtn.addEventListener('click', () => {
+      manual = (manual ?? 0) > 0.5 ? 0 : 1;
+      nightBtn.innerHTML = `<span>${manual ? '☀️' : '🌙'}</span><small>Día/Noche</small>`;
+      beep(420, 0.08, 'triangle', 0.03);
+    });
+    decorBar.appendChild(nightBtn);
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 't' || ev.key === 'T') {
+        manual = (manual ?? 0) > 0.5 ? 0 : 1;
+        nightBtn.innerHTML = `<span>${manual ? '☀️' : '🌙'}</span><small>Día/Noche</small>`;
+      }
+    });
+  }
+
   // ---------- bucle ----------
   const clock = new THREE.Clock();
   let blinkNext = 2500;
@@ -1201,6 +1272,8 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
       applyCam();
       if (p >= 1) yawTween = null;
     }
+
+    if (nightFx) nightFx(t, dt);
 
     stationRings.children.forEach((o, i) => {
       if ((o as THREE.Mesh).geometry instanceof THREE.TorusGeometry) {

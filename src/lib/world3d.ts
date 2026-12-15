@@ -67,7 +67,7 @@ const flower = (x: number, z: number, c: string): Prop => ({ kind: 'sphere', arg
 // ---------- helpers de ciudad ----------
 const lamp = (x: number, z: number): Prop[] => [
   { kind: 'cyl', args: [0.09, 0.12, 3.2], color: '#3a2f4a', pos: [x, 1.6, z] },
-  { kind: 'sphere', args: [0.28], color: '#ffe9a0', pos: [x, 3.35, z] },
+  { kind: 'sphere', args: [0.28], color: '#ffe9a0', pos: [x, 3.35, z], tag: 'lamps' },
 ];
 const bench = (x: number, z: number, r = 0): Prop[] => [
   { kind: 'box', args: [1.6, 0.16, 0.6], color: '#b5793f', pos: [x, 0.55, z], rot: [0, r, 0] },
@@ -86,14 +86,14 @@ const house = (x: number, z: number, w: number, h: number, d: number, wall: stri
   { kind: 'box', args: [w, h, d], color: wall, pos: [x, h / 2, z], twoSided: true },
   { kind: 'cone', args: [Math.max(w, d) * 0.76, h * 0.6], color: roof, pos: [x, h + h * 0.28, z], rot: [0, Math.PI / 4, 0] },
   { kind: 'plane', args: [w * 0.22, h * 0.55], color: '#5a3a2c', pos: [x, h * 0.28, z + d / 2 + 0.06], trans: false },
-  ...[-0.3, 0.3].map((fx): Prop => ({ kind: 'plane', args: [w * 0.15, h * 0.24], color: '#9fd8ff', pos: [x + fx * w, h * 0.62, z + d / 2 + 0.06], trans: false })),
+  ...[-0.3, 0.3].map((fx): Prop => ({ kind: 'plane', args: [w * 0.15, h * 0.24], color: '#9fd8ff', pos: [x + fx * w, h * 0.62, z + d / 2 + 0.06], trans: false, tag: 'windows' })),
   { kind: 'text', args: [36], color: '#5a4a3a', text: name, pos: [x, h + h * 0.9, z + d / 2] },
 ];
 const flatBlock = (x: number, z: number, w: number, h: number, d: number, wall: string, name: string, extra: Prop[] = []): Prop[] => [
   { kind: 'box', args: [w, h, d], color: wall, pos: [x, h / 2, z], twoSided: true },
   { kind: 'box', args: [w + 0.6, 0.4, d + 0.6], color: '#f4f2ee', pos: [x, h + 0.2, z] },
   { kind: 'plane', args: [w * 0.22, h * 0.5], color: '#5a3a2c', pos: [x, h * 0.25, z + d / 2 + 0.06], trans: false },
-  ...Array.from({ length: 3 }, (_, k): Prop => ({ kind: 'plane', args: [w * 0.18, h * 0.3], color: '#8fb8d8', pos: [x - w * 0.3 + k * w * 0.3, h * 0.62, z + d / 2 + 0.06], trans: false })),
+  ...Array.from({ length: 3 }, (_, k): Prop => ({ kind: 'plane', args: [w * 0.18, h * 0.3], color: '#8fb8d8', pos: [x - w * 0.3 + k * w * 0.3, h * 0.62, z + d / 2 + 0.06], trans: false, tag: 'windows' })),
   { kind: 'text', args: [36], color: '#c94f4f', text: name, pos: [x, h + 1.1, z + d / 2] },
   ...extra,
 ];
@@ -108,6 +108,7 @@ export const LOC3: Loc3[] = [
     cam: [0, 44, 76],
     lookAt: [0, 2, -2],
     fog: [70, 200],
+    night: true,
     spawns: [[-4, 8], [4, 10], [0, 14]],
     stations: [
       { id: 'fuente', label: '⛲ Fuente', x: 6, z: 2.2, need: 'happy', boost: 26, anim: 'dance', msgs: ['⛲ ¡Bailas junto a la fuente!', '💦 El agua hace un arco bonito.', '🕊️ Las palomas aplauden (más o menos).'] },
