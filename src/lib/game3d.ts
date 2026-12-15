@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { loadState, saveState, refreshHearts, getNeeds, clamp } from './storage';
+import { DECOR_ITEMS, decorById } from './decor';
 
 export interface StationDef {
   id: string
@@ -89,12 +90,16 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   mount.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight('#fff6ea', '#c9b8e8', 1.25));
-  const sun = new THREE.DirectionalLight('#ffe9c4', 1.1);
+  // luz cálida tipo aula acogedora: emisferio cremoso + sol suave + ambiental
+  scene.add(new THREE.HemisphereLight('#fff4e2', '#b89a86', 1.32));
+  const sun = new THREE.DirectionalLight('#ffe6c4', 0.95);
   sun.position.set(-6, 12, 6);
   scene.add(sun);
+  scene.add(new THREE.AmbientLight('#ffedda', 0.32));
 
   const mat = (color: string, rough = 0.9, twoSided = false) =>
     new THREE.MeshStandardMaterial({ color, roughness: rough, side: twoSided ? THREE.DoubleSide : THREE.FrontSide });
@@ -391,6 +396,123 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   }
   scene.add(stationRings);
 
+  // ---------- decoración (modo sala estilo ZEPETO) ----------
+  const decorGroup = new THREE.Group();
+  scene.add(decorGroup);
+  let decorList = (state.decor[def.id] ?? []) as Array<{ uid: string; item: string; x: number; z: number }>;
+  let decorMode = false;
+  let decorItem = 'alfombra';
+
+  const decorBar = document.createElement('div');
+  decorBar.className = 'emote-bar';
+  const decorToggle = document.createElement('button');
+  decorToggle.className = 'emote-btn';
+  decorToggle.innerHTML = '<span>🛋️</span><small>Decorar</small>';
+  decorBar.appendChild(decorToggle);
+  const decorBtns: HTMLElement[] = [];
+  for (const it of DECOR_ITEMS) {
+    const b = document.createElement('button');
+    b.className = 'emote-btn';
+    b.innerHTML = `<span>${it.emoji}</span><small>${it.name}</small>`;
+    b.style.display = 'none';
+    b.addEventListener('click', () => {
+      decorItem = it.id;
+      decorBtns.forEach((x) => x.classList.remove('sel'));
+      b.classList.add('sel');
+    });
+    decorBar.appendChild(b);
+    decorBtns.push(b);
+  }
+  mount.insertAdjacentElement('afterend', decorBar);
+
+  function setDecorMode(on: boolean) {
+    decorMode = on;
+    decorToggle.classList.toggle('sel', on);
+    decorBtns.forEach((x) => { x.style.display = on ? 'flex' : 'none'; });
+    if (on) toast2('Modo decoración: toca el suelo para colocar, toca un mueble para quitarlo');
+  }
+  decorToggle.addEventListener('click', () => setDecorMode(!decorMode));
+
+  function toast2(msg: string) {
+    document.querySelector('.toast')?.remove();
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  function buildPropMesh(p: Prop): THREE.Mesh | THREE.Sprite | null {
+    // mini clon del constructor de props para objetos sueltos
+    let mesh: THREE.Mesh | THREE.Sprite;
+    if (p.kind === 'text') mesh = makeTextSprite(p.text ?? '', p.args[0] ?? 40, p.color);
+    else if (p.kind === 'plane') mesh = new THREE.Mesh(new THREE.PlaneGeometry(p.args[0], p.args[1]), new THREE.MeshBasicMaterial({ color: p.color, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+    else if (p.kind === 'box') mesh = new THREE.Mesh(new THREE.BoxGeometry(p.args[0], p.args[1], p.args[2]), mat(p.color, 0.9, !!p.twoSided));
+    else if (p.kind === 'cyl') mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.args[0], p.args[1], p.args[2], 24), mat(p.color));
+    else if (p.kind === 'cone') mesh = new THREE.Mesh(new THREE.ConeGeometry(p.args[0], p.args[1], 14), mat(p.color));
+    else if (p.kind === 'sphere') mesh = new THREE.Mesh(new THREE.SphereGeometry(p.args[0], 18, 14), mat(p.color));
+    else if (p.kind === 'torus') mesh = new THREE.Mesh(new THREE.TorusGeometry(p.args[0], p.args[1], 12, 28), mat(p.color));
+    else return null;
+    mesh.position.set(...p.pos);
+    if (p.rot) mesh.rotation.set(...p.rot);
+    return mesh;
+  }
+
+  function renderDecorations() {
+    decorGroup.clear();
+    for (const d of decorList) {
+      const item = decorById(d.item);
+      if (!item) continue;
+      const g = new THREE.Group();
+      g.position.set(d.x, 0, d.z);
+      for (const p of item.props) {
+        const m = buildPropMesh({ ...p, pos: [p.pos[0], p.pos[1], p.pos[2]] });
+        if (!m) continue;
+        m.userData = { decorUid: d.uid };
+        g.add(m);
+      }
+      decorGroup.add(g);
+    }
+  }
+
+  function saveDecor() {
+    state.decor[def.id] = decorList;
+    saveState(state);
+  }
+
+  function handleDecorHit(e: PointerEvent): boolean {
+    const r = pick(e);
+    // ¿tocamos un mueble puesto? -> quitarlo
+    const hitObj = r.intersectObjects(decorGroup.children, true)[0];
+    if (hitObj) {
+      let obj: THREE.Object3D | null = hitObj.object;
+      while (obj && !obj.userData.decorUid) obj = obj.parent;
+      const uid = obj?.userData.decorUid as string | undefined;
+      if (uid) {
+        decorList = decorList.filter((d) => d.uid !== uid);
+        saveDecor();
+        renderDecorations();
+        toast2('🗑️ Mueble guardado');
+        return true;
+      }
+    }
+    // si no, colocar en el suelo
+    const hit = new THREE.Vector3();
+    if (r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
+      const x = Math.max(-HX, Math.min(HX, hit.x));
+      const z = Math.max(HZ1, Math.min(HZ2, hit.z));
+      decorList.push({ uid: Math.random().toString(36).slice(2, 9), item: decorItem, x, z });
+      saveDecor();
+      renderDecorations();
+      state.hearts += 1;
+      saveState(state);
+      refreshHearts(state.hearts);
+      beep(560, 0.08);
+      return true;
+    }
+    return false;
+  }
+
   // ---------- audio ----------
   let actx: AudioContext | null = null;
   function beep(f = 520, d = 0.07, type: OscillatorType = 'sine', v = 0.045) {
@@ -547,6 +669,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   const HZ2 = def.ground.d / 2 - 1;
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (decorMode) { handleDecorHit(e); return; }
     const r = pick(e);
     const stHit = r.intersectObjects(stationRings.children, false)[0];
     if (stHit) {
@@ -776,6 +899,8 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   }
   window.addEventListener('resize', resize);
   resize();
+  renderDecorations();
+  decorBtns[0]?.classList.add('sel');
   renderHud();
   animate();
   window.addEventListener('pagehide', persistPositions);

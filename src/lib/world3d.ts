@@ -69,10 +69,11 @@ export const LOC3: Loc3[] = [
     id: 'casa',
     name: 'Mi Casa',
     emoji: '🏠',
-    sky: '#efe6ff',
-    ground: { w: 26, d: 18, color: '#d9a066' },
+    sky: '#efe9e2',
+    ground: { w: 26, d: 18, color: '#c89058' },
     props: [
-      ...wallSet('#f5b7a0', '#f0a98e'),
+      { kind: 'box', args: [28, 0.9, 20], color: '#d9cfbf', pos: [0, -0.46, 0] },
+      ...wallSet('#efc0a8', '#e9b49b'),
       // puerta principal con marco y picaporte
       { kind: 'box', args: [2.4, 4.2, 0.4], color: '#fff', pos: [5.5, 2.1, -7.9] },
       { kind: 'box', args: [1.8, 3.6, 0.42], color: '#6d4426', pos: [5.5, 1.8, -7.85] },
@@ -134,9 +135,10 @@ export const LOC3: Loc3[] = [
     id: 'parque',
     name: 'Parque',
     emoji: '🌳',
-    sky: '#cfeaff',
-    ground: { w: 30, d: 24, color: '#8fd47f' },
+    sky: '#efe9e2',
+    ground: { w: 30, d: 24, color: '#8ecf76' },
     props: [
+      { kind: 'box', args: [32, 0.9, 26], color: '#d9cfbf', pos: [0, -0.46, 0] },
       // gran plaza central circular
       { kind: 'cyl', args: [7, 7, 0.07], color: '#e3e1ea', pos: [0, 0.035, -2] },
       // camino radial sur y este/oeste
@@ -207,9 +209,10 @@ export const LOC3: Loc3[] = [
     id: 'playa',
     name: 'Playa',
     emoji: '🏖️',
-    sky: '#bfeaff',
+    sky: '#efe9e2',
     ground: { w: 30, d: 24, color: '#f2dfa8' },
     props: [
+      { kind: 'box', args: [32, 0.9, 26], color: '#d9cfbf', pos: [0, -0.46, 0] },
       // el mar al fondo y su orilla
       { kind: 'plane', args: [46, 14], color: '#4aa8e0', pos: [0, 0.05, -14], rot: [-Math.PI / 2, 0, 0], trans: false },
       { kind: 'plane', args: [46, 2.2], color: '#8fd0f0', pos: [0, 0.06, -7.4], rot: [-Math.PI / 2, 0, 0], trans: false },
@@ -282,7 +285,7 @@ export const LOC3: Loc3[] = [
     id: 'colegio',
     name: 'La Escuela',
     emoji: '🎒',
-    sky: '#e9e6e0',
+    sky: '#efe9e2',
     ground: { w: 24, d: 22, color: '#e6c9a0' },
     props: [
       // platea de madera
@@ -392,9 +395,10 @@ export const LOC3: Loc3[] = [
     id: 'pelu',
     name: 'Estudio de Estilos',
     emoji: '💇',
-    sky: '#eceef4',
+    sky: '#efe9e2',
     ground: { w: 26, d: 22, color: '#d8d5ce' },
     props: [
+      { kind: 'box', args: [28, 0.9, 24], color: '#d9cfbf', pos: [0, -0.46, 0] },
       // tarima del salón y entrada con mosaico
       { kind: 'box', args: [17, 0.24, 13], color: '#a8794f', pos: [0.5, 0.12, -2] },
       ...Array.from({ length: 5 }, (_, r): Prop[] =>
@@ -471,9 +475,10 @@ export const LOC3: Loc3[] = [
     id: 'centro',
     name: 'Centro Comercial',
     emoji: '🛍️',
-    sky: '#cfe3f2',
+    sky: '#efe9e2',
     ground: { w: 32, d: 26, color: '#e8e6e2' },
     props: [
+      { kind: 'box', args: [34, 0.9, 28], color: '#d9cfbf', pos: [0, -0.46, 0] },
       // planta baja comercial: dos hileras de tiendas con cristal
       ...[-1, 1].flatMap((side): Prop[] => [
         { kind: 'box', args: [14, 4.2, 1.2], color: '#f4f2ee', pos: [side * 8.5, 2.1, -11], twoSided: true },
@@ -542,7 +547,7 @@ export const LOC3: Loc3[] = [
     id: 'hospital',
     name: 'Hospital',
     emoji: '🏥',
-    sky: '#38406b',
+    sky: '#efe9e2',
     ground: { w: 30, d: 24, color: '#d9d9de' },
     props: [
       // platea y banqueta
@@ -649,7 +654,7 @@ export const LOC3: Loc3[] = [
     id: 'mascotas',
     name: 'Parque de Mascotas',
     emoji: '🐶',
-    sky: '#fbe8cf',
+    sky: '#efe9e2',
     ground: { w: 24, d: 22, color: '#8fd4b0' },
     props: [
       // base tipo diorama elevado
@@ -726,8 +731,8 @@ export const LOC3: Loc3[] = [
     id: 'mansion',
     name: 'La Mansión',
     emoji: '🏛️',
-    sky: '#e6e9f2',
-    ground: { w: 30, d: 24, color: '#e6e6ea' },
+    sky: '#efe9e2',
+    ground: { w: 30, d: 24, color: '#eae3d7' },
     props: [
       // platea base y reborde
       { kind: 'box', args: [30, 0.7, 24], color: '#cfcdd8', pos: [0, -0.36, 0] },

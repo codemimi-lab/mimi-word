@@ -26,11 +26,19 @@ export interface Needs {
   ts: number
 }
 
+export interface DecorPlaced {
+  uid: string
+  item: string // id del catalogo DECOR_ITEMS
+  x: number
+  z: number
+}
+
 export interface GameState {
   version: 3
   avatars: Avatar[]
   hearts: number
   placements: Record<string, Placement[]>
+  decor: Record<string, DecorPlaced[]>
   visited: string[]
   interactions: number
   photos: number
@@ -61,6 +69,7 @@ function defaultState(): GameState {
     avatars: [starterAvatar()],
     hearts: 0,
     placements: {},
+    decor: {},
     visited: [],
     interactions: 0,
     photos: 0,
@@ -117,6 +126,7 @@ export function loadState(): GameState {
     if (!Array.isArray(out.visited)) out.visited = []
     if (!Array.isArray(out.claimed)) out.claimed = []
     if (!out.needs || typeof out.needs !== 'object') out.needs = {}
+    if (!out.decor || typeof out.decor !== 'object') out.decor = {}
     if (typeof out.interactions !== 'number') out.interactions = 0
     if (typeof out.photos !== 'number') out.photos = 0
     if (typeof out.hearts !== 'number' || !Number.isFinite(out.hearts)) out.hearts = 0
