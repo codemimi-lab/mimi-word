@@ -959,13 +959,22 @@ export const LOC3: Loc3[] = [
       { kind: 'box', args: [1.1, 0.4, 2.4], color: '#5aaed6', pos: [10.6, 0.6, 6], rot: [0, 0.3, 0] },
       { kind: 'box', args: [1.1, 0.4, 2.4], color: '#5aaed6', pos: [8.4, 0.6, 7.4], rot: [0, 0.7, 0] },
       { kind: 'cyl', args: [0.7, 0.7, 0.1], color: '#fff', pos: [9.6, 0.8, 5] },
-      // ---- escalera curva del vestíbulo (decor + subir al altillo) ----
-      ...spiralStairs(2.5, -2.6, 8, 0.55),
-      { kind: 'box', args: [5, 0.3, 3.4], color: '#f4f4f6', pos: [0.2, 4.6, -4.2] },
-      ...wallSeg(5, 0.2, 0.2, -5.7, 1),
-      { kind: 'box', args: [1.6, 0.6, 1.2], color: '#b8323c', pos: [-1, 4.95, -4.5] },
-      { kind: 'cyl', args: [0.55, 0.6, 0.5], color: '#ffd45e', pos: [1.8, 5.05, -4.8] },
-      { kind: 'cyl', args: [0.12, 0.12, 2.2], color: '#5a5a72', pos: [0.2, 3.3, -4.2] },
+      // ---- escalera curva del vestibulo (sube al altillo XL) ----
+      ...spiralStairs(2.5, -2.6, 9, 0.52),
+      { kind: 'box', args: [14, 0.35, 7], color: '#f4f4f6', pos: [1, 4.55, -5.3] },
+      ...[-5.9, 1, 7.9].map((x): Prop => ({ kind: 'cyl', args: [0.16, 0.18, 4.4], color: '#d9d5c8', pos: [x, 2.2, -1.9] })),
+      ...Array.from({ length: 10 }, (_, k): Prop => ({ kind: 'box', args: [0.12, 0.9, 0.12], color: '#8a8a9a', pos: [-5.5 + k * 1.5, 5.35, -1.95] })),
+      { kind: 'box', args: [13.6, 0.14, 0.22], color: '#3a2f4a', pos: [1, 5.85, -1.95] },
+      { kind: 'cyl', args: [2.2, 2.2, 0.06], color: '#b06ab0', pos: [1.5, 4.76, -5.6] },
+      { kind: 'box', args: [2.8, 0.6, 1.3], color: '#b8323c', pos: [-1, 5.03, -7.6] },
+      { kind: 'box', args: [2.8, 0.9, 0.35], color: '#c94f4f', pos: [-1, 5.3, -8.25] },
+      { kind: 'cyl', args: [0.6, 0.66, 0.5], color: '#ffd45e', pos: [4.2, 5, -7.6] },
+      { kind: 'cyl', args: [0.1, 0.1, 1.6], color: '#5a5a72', pos: [6.8, 5.5, -6.5] },
+      { kind: 'cone', args: [0.55, 0.7], color: '#ffe9a0', pos: [6.8, 6.55, -6.5] },
+      { kind: 'cyl', args: [0.4, 0.35, 0.6], color: '#c96a3b', pos: [6.9, 5, -2.8] },
+      { kind: 'sphere', args: [0.65], color: '#4d9e5f', pos: [6.9, 5.8, -2.8] },
+      { kind: 'box', args: [2.6, 1.7, 0.6], color: '#a8794f', pos: [-4.5, 5.58, -8.4] },
+      ...[-0.9, 0, 0.9].map((dx, k): Prop => ({ kind: 'box', args: [0.6, 0.5, 0.4], color: ['#5a8bd8', '#8ae08a', '#f5b942'][k], pos: [-4.5 + dx, 5.7, -8.25] })),
       // plantas repartidas
       ...[[-1.2, -5.6], [5.9, -5.9], [-3.4, 1.4], [12, 3.5]].flatMap(([x, z]): Prop[] => [
         { kind: 'cone', args: [0.55, 1.5], color: '#5fb86b', pos: [x, 1.2, z] },
@@ -989,11 +998,11 @@ export const LOC3: Loc3[] = [
     ],
     floors: [
       { y: 0, minX: -11.5, maxX: 11.5, minZ: -9.5, maxZ: 9.5 },
-      { y: 4.75, minX: -2.2, maxX: 2.6, minZ: -5.7, maxZ: -2.7 },
+      { y: 4.75, minX: -5.6, maxX: 7.6, minZ: -8.4, maxZ: -2.3 },
     ],
     lifts: [
-      { id: 'subir', label: '🌀 Al altillo', from: 0, to: 1, base: [-0.4, -2.6], dest: [0.2, -4.2], yFrom: 0, yTo: 4.75, msgs: ['🌀 ¡Subes el caracol!'] },
-      { id: 'bajar', label: '🌀 Bajar', from: 1, to: 0, base: [1.6, -3.4], dest: [-1.8, -1.8], yFrom: 4.75, yTo: 0, msgs: ['🌀 De vuelta abajo'] },
+      { id: 'subir', label: '🌀 Al altillo', from: 0, to: 1, base: [-0.4, -2.6], dest: [-3.2, -4.5], yFrom: 0, yTo: 4.75, msgs: ['🌀 ¡Al salón de arriba!'] },
+      { id: 'bajar', label: '🌀 Bajar', from: 1, to: 0, base: [3, -3.4], dest: [-1.8, -1.8], yFrom: 4.75, yTo: 0, msgs: ['🌀 De vuelta abajo'] },
     ],
     bedSpot: { x: -9.4, z: -8.6, y: 0.95 },
     pets: [
