@@ -44,6 +44,7 @@ export interface GameState {
   photos: number
   claimed: string[]
   needs: Record<string, Needs>
+  music?: boolean
 }
 
 function starterAvatar(): Avatar {
@@ -75,6 +76,7 @@ function defaultState(): GameState {
     photos: 0,
     claimed: [],
     needs: {},
+    music: true,
   }
 }
 

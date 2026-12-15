@@ -97,6 +97,67 @@ export const DECOR_ITEMS: DecorItem[] = [
       { kind: 'box', args: [1.4, 0.3, 0.5], color: '#6bdcff', pos: [0, 1.35, -0.8] },
     ],
   },
+  {
+    id: 'tele', name: 'Tele gigante', emoji: '📺',
+    props: [
+      { kind: 'box', args: [2.8, 0.7, 1.1], color: '#8a5a2c', pos: [0, 0.35, 0] },
+      { kind: 'box', args: [3.2, 1.9, 0.3], color: '#2f2740', pos: [0, 1.75, 0] },
+      { kind: 'plane', args: [2.8, 1.5], color: '#6bdcff', pos: [0, 1.75, 0.17], trans: false },
+    ],
+  },
+  {
+    id: 'cama', name: 'Cama grande', emoji: '🛌',
+    props: [
+      { kind: 'box', args: [3.4, 0.5, 4.4], color: '#a8794f', pos: [0, 0.25, 0] },
+      { kind: 'box', args: [3.3, 0.4, 4.3], color: '#fffdf6', pos: [0, 0.7, 0] },
+      { kind: 'box', args: [3.35, 0.25, 2.8], color: '#ff9ec4', pos: [0, 0.98, 0.7] },
+      { kind: 'box', args: [1.3, 0.3, 0.8], color: '#fff', pos: [-0.85, 1.05, -1.5] },
+      { kind: 'box', args: [1.3, 0.3, 0.8], color: '#fff', pos: [0.85, 1.05, -1.5] },
+      { kind: 'box', args: [3.7, 1.5, 0.3], color: '#8a5a2c', pos: [0, 0.75, -2.3] },
+    ],
+  },
+  {
+    id: 'nevera', name: 'Nevera', emoji: '🧊',
+    props: [
+      { kind: 'box', args: [1.4, 2.9, 1.2], color: '#e7f4ff', pos: [0, 1.45, 0] },
+      { kind: 'box', args: [1.45, 0.1, 1.25], color: '#c9dcea', pos: [0, 1.9, 0] },
+      { kind: 'box', args: [0.1, 0.7, 0.1], color: '#6f9cc0', pos: [-0.65, 2.4, 0.62] },
+      { kind: 'box', args: [0.1, 0.6, 0.1], color: '#6f9cc0', pos: [-0.65, 1.2, 0.62] },
+      { kind: 'box', args: [0.3, 0.3, 0.06], color: '#ff8fb1', pos: [0.3, 2.3, 0.62] },
+    ],
+  },
+  {
+    id: 'sofa', name: 'Sofá de 3 plazas', emoji: '🛋️',
+    props: [
+      { kind: 'box', args: [4.4, 0.8, 1.8], color: '#5a8bd8', pos: [0, 0.4, 0] },
+      { kind: 'box', args: [4.4, 1.4, 0.5], color: '#6b9cc8', pos: [0, 1.1, -0.75] },
+      { kind: 'box', args: [0.5, 1.2, 1.8], color: '#5a8bd8', pos: [-2.15, 0.9, 0] },
+      { kind: 'box', args: [0.5, 1.2, 1.8], color: '#5a8bd8', pos: [2.15, 0.9, 0] },
+      { kind: 'box', args: [1.2, 0.3, 0.9], color: '#ffd45e', pos: [-1.1, 0.95, 0.2] },
+      { kind: 'box', args: [1.2, 0.3, 0.9], color: '#ff8fb1', pos: [1.1, 0.95, 0.2] },
+    ],
+  },
+  {
+    id: 'piano', name: 'Piano de cola', emoji: '🎹',
+    props: [
+      { kind: 'box', args: [3.4, 0.16, 1.8], color: '#2f2740', pos: [0, 1.1, 0] },
+      { kind: 'box', args: [3.5, 0.5, 0.7], color: '#111', pos: [0, 0.85, 1.05] },
+      ...Array.from({ length: 10 }, (_, k): Prop => ({ kind: 'box', args: [0.28, 0.1, 0.55], color: '#fffdf6', pos: [-1.55 + k * 0.345, 1.14, 1.05] })),
+      { kind: 'box', args: [0.16, 1, 0.16], color: '#2f2740', pos: [-1.5, 0.5, 0.6] },
+      { kind: 'box', args: [0.16, 1, 0.16], color: '#2f2740', pos: [1.5, 0.5, 0.6] },
+      { kind: 'box', args: [0.16, 1.1, 0.16], color: '#2f2740', pos: [0, 0.55, -0.6] },
+    ],
+  },
+  {
+    id: 'fuente', name: 'Fuente de salón', emoji: '⛲',
+    props: [
+      { kind: 'cyl', args: [1.5, 1.7, 0.5], color: '#cfe0ea', pos: [0, 0.25, 0] },
+      { kind: 'cyl', args: [1.2, 1.2, 0.1], color: '#7fd0f7', pos: [0, 0.52, 0] },
+      { kind: 'cyl', args: [0.25, 0.35, 1.2], color: '#a8c4d8', pos: [0, 1.1, 0] },
+      { kind: 'cyl', args: [0.8, 0.7, 0.22], color: '#cfe0ea', pos: [0, 1.75, 0] },
+      { kind: 'sphere', args: [0.22], color: '#bfeaff', pos: [0, 2.05, 0] },
+    ],
+  },
 ];
 
 export function decorById(id: string): DecorItem | undefined {

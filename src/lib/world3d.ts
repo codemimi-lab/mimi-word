@@ -591,9 +591,9 @@ export const LOC3: Loc3[] = [
       ...[-9, -5.2, -1.5].map((z): Prop => ({ kind: 'box', args: [7.4, 0.3, 0.3], color: '#f4f4f6', pos: [8.8, 1.3, z], rot: [0, 0, 0] })),
       ...wallSeg(7.4, 0.3, 8.8, -5.2, 2.6),
       ...wallSeg(7.4, 0.3, 8.8, -1.5, 2.6),
-      bedAt(7.2, -9, '#5a8bd8'),
-      bedAt(7.2, -3.4, '#b8323c'),
-      bedAt(11.4, -3.4, '#5fb86b'),
+      ...bedAt(7.2, -9, '#5a8bd8'),
+      ...bedAt(7.2, -3.4, '#b8323c'),
+      ...bedAt(11.4, -3.4, '#5fb86b'),
       ...[[-4.6, '#ffd45e'], [-0.9, '#ffd45e']].flatMap(([z, c]): Prop[] => [
         { kind: 'box', args: [0.8, 0.6, 0.8], color: '#8a5a2c', pos: [10.8, 0.3, z as number] },
         { kind: 'cyl', args: [0.28, 0.24, 0.8], color: c as string, pos: [10.8, 1, z as number] },
@@ -752,12 +752,12 @@ export const LOC3: Loc3[] = [
       // baño mini
       ...wallSeg(3.4, 0.3, 10.9, -1.6, 2.6),
       // ---- dormitorio grande (atrás izquierda) ----
-      bedAt(-9.4, -8.6, '#2f2740', 0),
+      ...bedAt(-9.4, -8.6, '#2f2740', 0),
       { kind: 'box', args: [1, 0.7, 1], color: '#8a5a2c', pos: [-11.7, 0.35, -6.7] },
       { kind: 'cyl', args: [0.35, 0.3, 1.1], color: '#ffd45e', pos: [-11.7, 1.25, -6.7] },
       { kind: 'box', args: [2.2, 2.2, 0.6], color: '#c98a4b', pos: [-6.6, 1.1, -11] },
       // ---- segunda cama (dormitorio 2) ----
-      bedAt(-2.9, -9.4, '#3a2f4a', 1),
+      ...bedAt(-2.9, -9.4, '#3a2f4a', 1),
       // ---- cocina (derecha atrás) ----
       { kind: 'box', args: [6.4, 1, 1.1], color: '#5a3a2c', pos: [9.4, 0.5, -10.8] },
       { kind: 'box', args: [6.2, 0.16, 0.9], color: '#f4f4f6', pos: [9.4, 1.06, -10.8] },

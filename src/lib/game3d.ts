@@ -527,6 +527,62 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     } catch { /* sin audio */ }
   }
 
+  // ---------- musica ambiental generada (caja de musica) ----------
+  let musicOn = state.music !== false;
+  let musicTimer: number | null = null;
+  const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+  let noteIdx = 3;
+
+  function note(freq: number, type: OscillatorType, vol: number, dur: number, delay = 0) {
+    try {
+      actx = actx ?? new AudioContext();
+      const t0 = actx.currentTime + delay;
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.1);
+    } catch { /* sin audio */ }
+  }
+
+  function musicTick() {
+    if (!musicOn) { musicTimer = null; return; }
+    if (Math.random() < 0.78) {
+      noteIdx = Math.max(0, Math.min(SCALE.length - 1, noteIdx + (Math.floor(Math.random() * 5) - 2)));
+      note(SCALE[noteIdx], 'sine', 0.018, 1.4);
+      if (Math.random() < 0.3) note(SCALE[noteIdx] * 2, 'sine', 0.008, 1.0, 0.35);
+    }
+    if (Math.random() < 0.2) note(SCALE[0] / 2, 'triangle', 0.014, 2.2);
+    musicTimer = window.setTimeout(musicTick, 680 + Math.random() * 900);
+  }
+
+  const musicBtn = document.createElement('button');
+  musicBtn.className = 'emote-btn';
+  musicBtn.innerHTML = `<span>${musicOn ? '🎵' : '🔇'}</span><small>Música</small>`;
+  musicBtn.addEventListener('click', () => {
+    musicOn = !musicOn;
+    state.music = musicOn;
+    saveState(state);
+    musicBtn.innerHTML = `<span>${musicOn ? '🎵' : '🔇'}</span><small>Música</small>`;
+    if (musicOn && musicTimer == null) musicTick();
+    if (!musicOn && musicTimer != null) { clearTimeout(musicTimer); musicTimer = null; }
+  });
+  decorBar.appendChild(musicBtn);
+
+  // arranca con el primer gesto del usuario (politica de autoplay)
+  renderer.domElement.addEventListener('pointerdown', () => {
+    if (musicOn && musicTimer == null) musicTick();
+  }, { once: true });
+  window.addEventListener('pagehide', () => {
+    if (musicTimer != null) { clearTimeout(musicTimer); musicTimer = null; }
+  });
+
   // ---------- efectos ----------
   function floatText(at: { x: number; z: number }, text: string, color = '#3b3552') {
     const sp = makeTextSprite(text, 30, color);
