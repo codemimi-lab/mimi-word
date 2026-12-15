@@ -119,7 +119,7 @@ export function loadState(): GameState {
     if (!out.needs || typeof out.needs !== 'object') out.needs = {}
     if (typeof out.interactions !== 'number') out.interactions = 0
     if (typeof out.photos !== 'number') out.photos = 0
-    if (typeof out.hearts !== 'number') out.hearts = 0
+    if (typeof out.hearts !== 'number' || !Number.isFinite(out.hearts)) out.hearts = 0
     return out
   } catch {
     return base

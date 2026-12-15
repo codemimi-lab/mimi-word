@@ -103,6 +103,8 @@ export const LOCATIONS: Location[] = [
       { x: 220, y: 300, s: 0.66 },
       { x: 320, y: 306, s: 0.7 },
       { x: 400, y: 296, s: 0.62 },
+      { x: 120, y: 314, s: 0.6 },
+      { x: 300, y: 316, s: 0.66 },
     ],
   },
   {
@@ -129,15 +131,20 @@ export const LOCATIONS: Location[] = [
       <rect x="186" y="212" width="10" height="30" fill="#8a5a2c"/>
       <rect x="254" y="212" width="10" height="30" fill="#8a5a2c"/>`,
     hotspots: [
-      { id: 'columpio', x: 350, y: 210, r: 34, label: 'Columpio', msgs: ['🎠 ¡Yujuuu! Te columpias muy alto.', '😆 El viento te despeina.', '🚀 Cuentas 10 empujones de récord.'] },
       { id: 'arbol', x: 80, y: 130, r: 40, label: 'Árbol', msgs: ['🐿️ Una ardiz guarda una bellota aquí.', '🍃 Mueves las hojas y cae una lluvia verde.', '🪜 Te subes a mirar el parque desde arriba.'] },
-      { id: 'banco', x: 225, y: 206, r: 30, label: 'Banco', msgs: ['🪑 Descansas un ratito en el banco.', '🎵 Suena música de fondo.', '🍦 Llega un heladero con el carrito.'] },
       { id: 'sol', x: 410, y: 60, r: 26, label: 'Sol', msgs: ['☀️ ¡Qué calorcito tan rico!', '🧴 No olvides la crema solar.', '🌞 Te pones las gafas de sol.'] },
+    ],
+    stations: [
+      { id: 'columpio', label: 'Columpio', emoji: '🎠', stand: { x: 352, y: 298, s: 0.64 }, need: 'happy', boost: 38, anim: 'dance', msgs: ['🎠 ¡Más alto, más alto!', '🚀 El columpio te lanza casi hasta el sol.', '😆 ¡Yujuuu! Qué vértigo tan divertido.'] },
+      { id: 'banco', label: 'Descansar', emoji: '🪑', stand: { x: 218, y: 296, s: 0.64 }, need: 'energy', boost: 24, anim: 'sit', msgs: ['🪑 Descansas un ratito en el banco.', '🎵 Suena música de fondo.', '🍦 Pasa un heladero con su carrito.'] },
+      { id: 'puesto', label: 'Helados', emoji: '🍦', stand: { x: 88, y: 304, s: 0.62 }, need: 'hunger', boost: 32, anim: 'eat', msgs: ['🍦 ¡Helado de doble chocolate!', '🍓 De fresa, tu favorito.', '🍨 Se te cae una gota... ¡pingo pinga!'] },
     ],
     slots: [
       { x: 150, y: 292, s: 0.64 },
       { x: 240, y: 302, s: 0.7 },
       { x: 430, y: 292, s: 0.64 },
+      { x: 60, y: 298, s: 0.6 },
+      { x: 320, y: 306, s: 0.66 },
     ],
   },
   {
@@ -157,15 +164,20 @@ export const LOCATIONS: Location[] = [
       <path d="M400 120 Q440 100 470 130 Q440 122 415 140 Z" fill="#ff8a5c"/>
       <circle cx="250" cy="288" r="16" fill="#fff" stroke="#e07a5f" stroke-width="4"/>`,
     hotspots: [
-      { id: 'mar', x: 200, y: 215, r: 40, label: 'Mar', msgs: ['🌊 ¡Una ola te salpica!', '🏊 Nadas hasta la boya.', '🐠 Ves un pececillo de colores.'] },
-      { id: 'arena', x: 120, y: 288, r: 34, label: 'Arena', msgs: ['🏰 Construyes un castillo de arena.', '🐚 Encuentras una concha bonita.', '🦀 Un cangrejo te hace cosquillas.'] },
-      { id: 'pelota', x: 250, y: 288, r: 24, label: 'Pelota', msgs: ['⚽ Chutas la pelota por la orilla.', '🤾 Juegas a la pala con tu familia.', '🎈 La pelota rueda hasta el mar.'] },
-      { id: 'palmera', x: 420, y: 160, r: 30, label: 'Palmera', msgs: ['🥥 Cae un coco de la palmera.', '🌴 Te refugias a la sombra.', '🦜 Un lorito saludar desde arriba.'] },
+      { id: 'palmera', x: 420, y: 160, r: 30, label: 'Palmera', msgs: ['🥥 Cae un coco de la palmera.', '🌴 Te refugias a la sombra.', '🦜 Un lorito saluda desde arriba.'] },
+      { id: 'castillo', x: 120, y: 288, r: 34, label: 'Castillo', msgs: ['🏰 Construyes un castillo de arena.', '🐚 Lo adornas con conchas.', '🦀 Un cangrejo visita tu fortaleza.'] },
+    ],
+    stations: [
+      { id: 'nada', label: '¡Al agua!', emoji: '🏊', stand: { x: 250, y: 252, s: 0.62 }, need: 'happy', boost: 36, anim: 'dance', msgs: ['🏊 ¡Ploc! El agua está fresquita.', '🌊 Sobrevives a una ola gigante.', '🐠 Un pececillo te da un beso.'] },
+      { id: 'helado', label: 'Helados', emoji: '🍦', stand: { x: 120, y: 306, s: 0.64 }, need: 'hunger', boost: 34, anim: 'eat', msgs: ['🍦 Helado de mango, ¡delicia!', '🍫 ¡Dos bolas, como los grandes!', '🐞 ¡Una avispa quiere tu helado!'] },
+      { id: 'sombra', label: 'Tumbarse', emoji: '🏖️', stand: { x: 390, y: 300, s: 0.64 }, need: 'energy', boost: 28, anim: 'sit', msgs: ['🏖️ Te tumbas a la sombra del toldo.', '🎧 Música de olas... paz total.', '🦪 Te duermes y sueñas con perlas.'] },
     ],
     slots: [
       { x: 130, y: 300, s: 0.66 },
-      { x: 250, y: 308, s: 0.7 },
+      { x: 250, y: 310, s: 0.7 },
       { x: 360, y: 300, s: 0.66 },
+      { x: 60, y: 308, s: 0.6 },
+      { x: 430, y: 306, s: 0.62 },
     ],
   },
   {
@@ -196,6 +208,13 @@ export const LOCATIONS: Location[] = [
       { x: 130, y: 300, s: 0.66 },
       { x: 250, y: 308, s: 0.7 },
       { x: 390, y: 300, s: 0.64 },
+      { x: 60, y: 310, s: 0.6 },
+      { x: 315, y: 316, s: 0.68 },
+    ],
+    stations: [
+      { id: 'lectura', label: 'Leer', emoji: '📚', stand: { x: 150, y: 302, s: 0.64 }, need: 'happy', boost: 28, anim: 'sit', msgs: ['📚 Devoras un cuento entero.', '🦕 El libro trata de dinosaurios.', '🖍️ Dibujas tu final favorito.'] },
+      { id: 'patio', label: 'Recreo', emoji: '⚽', stand: { x: 260, y: 312, s: 0.7 }, need: 'happy', boost: 38, anim: 'dance', msgs: ['⚽ ¡Gol en el recreo!', '🤾 Saltas la comba sin parar.', '🏃 Ganáis la carrera del patio.'] },
+      { id: 'comedor', label: 'Merienda', emoji: '🥪', stand: { x: 392, y: 302, s: 0.64 }, need: 'hunger', boost: 36, anim: 'eat', msgs: ['🥪 ¡Bocadillo de chocolate!', '🍪 Galletas caseras de la profe.', '🧃 zumo de manzana, ¡ñam!'] },
     ],
   },
   {
@@ -222,7 +241,14 @@ export const LOCATIONS: Location[] = [
     slots: [
       { x: 120, y: 300, s: 0.66 },
       { x: 250, y: 308, s: 0.7 },
-      { x: 410, y: 300, s: 0.64 }
+      { x: 410, y: 300, s: 0.64 },
+      { x: 45, y: 308, s: 0.58 },
+      { x: 330, y: 316, s: 0.68 }
+    ],
+    stations: [
+      { id: 'corte', label: 'Cortar', emoji: '💇', stand: { x: 362, y: 302, s: 0.66 }, need: 'happy', boost: 30, anim: 'sit', msgs: ['💇 ¡Chas chas! Melena nueva.', '✂️ Te dejan un flequillo precioso.', '🪮 ¡Qué pelo más suave!'] },
+      { id: 'tinte', label: 'Tinte', emoji: '🎨', stand: { x: 250, y: 296, s: 0.66 }, need: 'happy', boost: 34, anim: 'sit', msgs: ['🌈 ¡Mechas arcoíris!', '💜 Te pintas de morado mágico.', '🩵 Azul cielo... ¡qué frescura!'] },
+      { id: 'lavado', label: 'Lavar', emoji: '🫧', stand: { x: 132, y: 306, s: 0.62 }, need: 'energy', boost: 20, anim: 'sit', msgs: ['🫧 Mucha espuma y cosquillas.', '💆 Masaje capilar... me duermo.', '🌸 Hueles a fresas todo el día.'] },
     ],
   },
   {
@@ -254,7 +280,14 @@ export const LOCATIONS: Location[] = [
     slots: [
       { x: 110, y: 302, s: 0.66 },
       { x: 245, y: 310, s: 0.7 },
-      { x: 400, y: 300, s: 0.64 }
+      { x: 400, y: 300, s: 0.64 },
+      { x: 50, y: 308, s: 0.58 },
+      { x: 320, y: 316, s: 0.68 }
+    ],
+    stations: [
+      { id: 'ropa', label: 'Probarse', emoji: '👗', stand: { x: 122, y: 304, s: 0.64 }, need: 'happy', boost: 30, anim: 'sit', msgs: ['👗 ¡El vestido te queda genial!', '🧥 Esa chaqueta es la elegida.', '🎽 Te llevas tres camisetas de colores.'] },
+      { id: 'musica', label: 'Música', emoji: '🎧', stand: { x: 250, y: 314, s: 0.7 }, need: 'happy', boost: 34, anim: 'dance', msgs: ['🎧 ¡Baile en la tienda de música!', '🥁 Pruebas la batería: ¡bum bum!', '🎹 Tocas una melodía loca.'] },
+      { id: 'comida', label: 'Comer', emoji: '🍕', stand: { x: 406, y: 302, s: 0.64 }, need: 'hunger', boost: 38, anim: 'eat', msgs: ['🍕 ¡Porción gigante de queso!', '🍦 Postre: helado de fresa.', '🥤 ¡Refresco bien fresquito!'] },
     ],
   },
   {
@@ -286,7 +319,14 @@ export const LOCATIONS: Location[] = [
     slots: [
       { x: 240, y: 308, s: 0.7 },
       { x: 110, y: 300, s: 0.64 },
-      { x: 390, y: 302, s: 0.66 }
+      { x: 390, y: 302, s: 0.66 },
+      { x: 55, y: 308, s: 0.58 },
+      { x: 310, y: 316, s: 0.68 }
+    ],
+    stations: [
+      { id: 'camilla', label: 'Revisión', emoji: '🩺', stand: { x: 132, y: 302, s: 0.64 }, need: 'energy', boost: 30, anim: 'sit', msgs: ['🩺 "Todo perfecto, ¡sanísimo!"', '🍬 Te dan un caramelo de valiente.', '🧸 La enfermera te regala un osito.'] },
+      { id: 'sala', label: 'Juegos', emoji: '🧩', stand: { x: 250, y: 312, s: 0.7 }, need: 'happy', boost: 32, anim: 'dance', msgs: ['🧩 Montas un puzle gigante.', '🎨 Dibujas una ambulancia veloz.', '🃏 Ganas la partida de cartas.'] },
+      { id: 'cafeteria', label: 'Snacks', emoji: '🍎', stand: { x: 388, y: 302, s: 0.64 }, need: 'hunger', boost: 34, anim: 'eat', msgs: ['🍎 ¡Manzana energética!', '🥣 Sopa caliente deliciosa.', '🍏 "Come fruta y correrás más", dicen.'] },
     ],
   },
   {
@@ -320,7 +360,14 @@ export const LOCATIONS: Location[] = [
     slots: [
       { x: 150, y: 302, s: 0.66 },
       { x: 300, y: 310, s: 0.7 },
-      { x: 425, y: 300, s: 0.64 }
+      { x: 425, y: 300, s: 0.64 },
+      { x: 60, y: 308, s: 0.58 },
+      { x: 225, y: 316, s: 0.68 }
+    ],
+    stations: [
+      { id: 'pelota', label: 'Pelota', emoji: '🎾', stand: { x: 170, y: 304, s: 0.64 }, need: 'happy', boost: 38, anim: 'dance', msgs: ['🎾 ¡Toby la trae una y otra vez!', '🐕 Juegos de salto imposibles.', '🏆 ¡Medalla al mejor lanzador!'] },
+      { id: 'premios', label: 'Galletas', emoji: '🦴', stand: { x: 310, y: 312, s: 0.7 }, need: 'hunger', boost: 30, anim: 'eat', msgs: ['🦴 Compartís galletas (las tuyas también).', '🍖 "Un premiocito", dices tú.', '😋 Toby hace el truco de sentarse.'] },
+      { id: 'caseta', label: 'Descanso', emoji: '🛖', stand: { x: 440, y: 300, s: 0.62 }, need: 'energy', boost: 26, anim: 'sit', msgs: ['🛖 Chispa siesta en su caseta.', '💤 Os dormís los dos juntos.', '🌙 "Hasta mañana, amigo".'] },
     ],
   },
 ]

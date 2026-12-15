@@ -12,7 +12,8 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.1"
+    "astro": "^7.5.1",
+    "three": "^0.187.0"
   },
   "overrides": {
     "@astrojs/compiler-rs": "0.5.2"

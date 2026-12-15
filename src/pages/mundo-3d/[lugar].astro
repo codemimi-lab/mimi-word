@@ -1,0 +1,66 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { LOC3 } from '../../lib/world3d';
+
+export function getStaticPaths() {
+  return LOC3.map((def) => ({ params: { lugar: def.id }, props: { def } }));
+}
+const { def } = Astro.props;
+---
+<Layout>
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px">
+    <a class="btn secondary" href="/">← Mundo</a>
+    <h1 style="margin:0">{def.emoji} {def.name} · 3D</h1>
+    <div style="flex:1"></div>
+    <a class="btn secondary" href={`/mundo/${def.id}`}>Volver a 2D</a>
+  </div>
+
+  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px">
+    {LOC3.map((d) => (
+      <a
+        href={`/mundo-3d/${d.id}`}
+        class:list={[{ 'tab': true, active: d.id === def.id }]}
+        style="text-decoration:none"
+      >
+        {d.emoji} {d.name}
+      </a>
+    ))}
+  </div>
+
+  <div class="stage-wrap">
+    <div id="stage"></div>
+    <div class="hud" id="hud"></div>
+    <div class="hud-tip">🖱️ Toca el suelo para andar, las tarjetas naranjas para que tu personaje
+      coma / duerma / se siente / baile, y a la mascota para darle mimos.</div>
+  </div>
+
+  <script type="application/json" id="def-data" set:html={JSON.stringify(def)}></script>
+</Layout>
+
+<script>
+  import { startGame3d } from '../../lib/game3d';
+
+  const def = JSON.parse(document.getElementById('def-data')!.textContent!);
+  startGame3d(def, document.getElementById('stage')!, document.getElementById('hud')!);
+</script>
+
+<style>
+  .stage-wrap { position: relative; }
+  #stage { width: 100%; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); background: #efe6ff; }
+  #stage canvas { display: block; touch-action: none; }
+  .hud {
+    position: absolute; top: 12px; left: 12px;
+    background: rgb(255 255 255 / 0.92); border-radius: 14px; padding: 10px 12px;
+    box-shadow: var(--shadow); min-width: 150px;
+  }
+  .hud:empty { display: none; }
+  .hud strong { display: block; margin-bottom: 6px; font-size: .95rem; }
+  .need-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .need-emoji { font-size: .9rem; width: 22px; }
+  .bar { flex: 1; height: 10px; border-radius: 999px; background: #eee9f8; overflow: hidden; position: relative; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; transition: width .5s ease; }
+  .bar .fill.good { background: linear-gradient(90deg, #34c77b, #7ce0a8); }
+  .bar .fill.ok { background: linear-gradient(90deg, #f5b942, #ffd45e); }
+  .bar .fill.bad { background: linear-gradient(90deg, #e05a5a, #ff8a8a); }
+  .hud-tip { margin-top: 10px; color: var(--ink-soft); }
+</style>
