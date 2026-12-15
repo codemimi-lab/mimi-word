@@ -53,16 +53,18 @@ export interface Loc3 {
 }
 
 const SKIN: Record<string, string> = { claro: '#ffd9b3', moreno: '#e6b17e', oscura: '#9b6a45', verde: '#a9e5a0', azul: '#9fc7f0', robot: '#d8dbe8' };
-const HAIR: Record<string, string> = { castano: '#7a5230', negro: '#2f2a3a', rubio: '#e9c46a', rojo: '#c96a3b', rizos: '#4a3122', coleta: '#8a4b2f', morado: '#9d5bd2' };
-const CLOTH: Record<string, string> = { camiseta: '#f4f5f8', sudadera: '#b18cff', vestido: '#ff9ec4', uniforme: '#3f6fd8', chaqueta: '#4c4a6b', estrella: '#ff6b6b' };
+const HAIR: Record<string, string> = { castano: '#7a5230', negro: '#2f2a3a', rubio: '#e9c46a', rojo: '#c96a3b', rizos: '#4a3122', coleta: '#8a4b2f', morado: '#9d5bd2', melarosa: '#ff8fb1' };
+const CLOTH: Record<string, string> = { camiseta: '#f4f5f8', sudadera: '#b18cff', vestido: '#ff9ec4', uniforme: '#3f6fd8', chaqueta: '#4c4a6b', estrella: '#ff6b6b', vaqueros: '#f4f5f8', chandal: '#3a3a44', pijama: '#a8c8f0', abrigo: '#ff8a3c' };
+// pantalón por prenda (por defecto piernas color piel)
+const LEGS: Record<string, string> = { vaqueros: '#4a76bd', chandal: '#3a3a44', pijama: '#7fa8d8', abrigo: '#5a5a72', uniforme: '#3f4a63' };
 
 interface Char {
   group: THREE.Group; avatarId: string; name: string; parts: Record<string, string>;
   armL: THREE.Group; armR: THREE.Group; legL: THREE.Group; legR: THREE.Group;
   faceOpen: THREE.Mesh; faceClosed: THREE.Mesh;
-  x: number; z: number; dir: number;
+  x: number; z: number; dir: number; idleNext: number;
   walkTo?: { x: number; z: number; after?: () => void };
-  action?: { type: string; until: number; bed?: { x: number; z: number; y: number }; back?: { x: number; z: number } };
+  action?: { type: string; until: number; dur: number; bed?: { x: number; z: number; y: number }; back?: { x: number; z: number } };
 }
 
 interface Pet {
@@ -222,10 +224,23 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
       bun.position.set(0.75, 2.7, -0.1);
       g.add(bun);
     }
-    if (av.parts.hair === 'morado' || av.parts.hair === 'negro') {
+    if (av.parts.hair === 'morado' || av.parts.hair === 'negro' || av.parts.hair === 'melarosa') {
       const lockL = box(0.24, 1.1, 0.3, hair); lockL.position.set(-0.6, 1.95, 0.34);
       const lockR = lockL.clone(); lockR.position.x = 0.6;
       g.add(lockL, lockR);
+    }
+    if (av.parts.clothes === 'abrigo') {
+      const faldon = box(1.15, 0.9, 0.78, cloth);
+      faldon.position.y = 0.72;
+      g.add(faldon);
+      const boton = box(0.1, 0.1, 0.1, '#ffd45e');
+      boton.position.set(0, 1.35, 0.4);
+      g.add(boton);
+    }
+    if (av.parts.clothes === 'pijama') {
+      const estrella = box(0.22, 0.22, 0.06, '#fff');
+      estrella.position.set(0.2, 1.35, 0.32);
+      g.add(estrella);
     }
     if (av.parts.accessory === 'lazo') {
       const lb = box(0.5, 0.22, 0.18, '#ff6b8a'); lb.position.set(0, 2.9, 0.3);
@@ -238,6 +253,23 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     if (av.parts.accessory === 'capa') {
       const cape = box(1, 1.5, 0.1, '#d8505f'); cape.position.set(0, 1.35, -0.42);
       g.add(cape);
+    }
+    if (av.parts.accessory === 'gorro') {
+      const gorro = box(1.16, 0.5, 1.06, '#e8555f'); gorro.position.y = 2.75;
+      const pompom = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat('#fff'));
+      pompom.position.y = 3.1;
+      g.add(gorro, pompom);
+    }
+    if (av.parts.accessory === 'bufanda') {
+      const scarf = box(1.2, 0.32, 1.12, '#8ae08a'); scarf.position.y = 1.68;
+      const tailS = box(0.3, 0.9, 0.16, '#6fce6f'); tailS.position.set(0.42, 1.25, 0.5);
+      tailS.rotation.x = 0.25;
+      g.add(scarf, tailS);
+    }
+    if (av.parts.accessory === 'mochila') {
+      const pack = box(1, 1.2, 0.45, '#5a8bd8'); pack.position.set(0, 1.5, -0.55);
+      const flap = box(1, 0.4, 0.12, '#4a76bd'); flap.position.set(0, 1.95, -0.62);
+      g.add(pack, flap);
     }
     const texOpen = new THREE.CanvasTexture(faceCanvas(av.parts, false));
     const texClosed = new THREE.CanvasTexture(faceCanvas(av.parts, true));
@@ -262,7 +294,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     armR.position.set(0.68, 1.6, 0);
     g.add(armL, armR);
 
-    const legColor = av.parts.clothes === 'uniforme' ? '#3f4a63' : skin;
+    const legColor = LEGS[av.parts.clothes] ?? skin;
     const legL = mkLimb(legColor, 0.28, 0.72);
     legL.position.set(-0.26, 0.66, 0);
     const legR = mkLimb(legColor, 0.28, 0.72);
@@ -279,7 +311,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     shadow.position.y = 0.015;
     g.add(shadow);
 
-    return { group: g, avatarId: av.id, name: av.name, parts: av.parts, armL, armR, legL, legR, faceOpen, faceClosed, x: 0, z: 0, dir: 0 };
+    return { group: g, avatarId: av.id, name: av.name, parts: av.parts, armL, armR, legL, legR, faceOpen, faceClosed, x: 0, z: 0, dir: 0, idleNext: performance.now() + 4000 + Math.random() * 8000 };
   }
 
   // ---------- mascotas paseantes ----------
@@ -415,6 +447,41 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   }
 
   const cheered = new Set<string>();
+
+  // ---------- emotes estilo ZEPETO ----------
+  const EMOTES = [
+    { id: 'wave', emoji: '👋', label: 'Saludar', dur: 2200 },
+    { id: 'kiss', emoji: '😘', label: 'Beso', dur: 2000 },
+    { id: 'heart', emoji: '🫶', label: 'Corazón', dur: 2400 },
+    { id: 'laugh', emoji: '😂', label: 'Risa', dur: 1800 },
+    { id: 'dance', emoji: '🕺', label: 'Bailar', dur: 3000 },
+    { id: 'sit', emoji: '🪑', label: 'Sentarse', dur: 3000 },
+  ];
+
+  const emoteBar = document.createElement('div');
+  emoteBar.className = 'emote-bar';
+  emoteBar.style.display = 'none';
+  mount.insertAdjacentElement('afterend', emoteBar);
+  for (const em of EMOTES) {
+    const b = document.createElement('button');
+    b.className = 'emote-btn';
+    b.innerHTML = `<span>${em.emoji}</span><small>${em.label}</small>`;
+    b.addEventListener('click', () => startEmote(em.id, em.dur));
+    emoteBar.appendChild(b);
+  }
+
+  function startEmote(id: string, dur: number) {
+    const c = chars[selected];
+    if (!c || c.action || c.walkTo) return;
+    c.action = { type: id, until: performance.now() + dur, dur };
+    const emoji = EMOTES.find((e) => e.id === id)?.emoji ?? '✨';
+    floatText(c, emoji);
+    if (id === 'kiss') setTimeout(() => floatText({ x: c.x + 1, z: c.z }, '💋'), 900);
+    if (id === 'heart') setTimeout(() => heartsFx(c, 2), 700);
+    if (id === 'laugh') setTimeout(() => heartsFx(c, 1), 500);
+    beep(700, 0.07);
+    addHearts();
+  }
   function checkCelebration(c: Char) {
     const n = getNeeds(state, c.avatarId);
     if (n.hunger >= 75 && n.energy >= 75 && n.happy >= 75 && !cheered.has(c.avatarId)) {
@@ -428,7 +495,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
 
   function doAction(c: Char, st: StationDef) {
     const dur = st.anim === 'sleep' ? 3400 : 2200;
-    c.action = { type: st.anim, until: performance.now() + dur };
+    c.action = { type: st.anim, until: performance.now() + dur, dur };
     if (st.anim === 'sleep' && def.bedSpot) {
       c.action!.bed = { ...def.bedSpot };
       c.action!.back = { x: st.x, z: st.z };
@@ -452,6 +519,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   const NEEDS: Array<['hunger' | 'energy' | 'happy', string]> = [['hunger', '🍖'], ['energy', '⚡'], ['happy', '😊']];
   function renderHud() {
     const c = chars[selected];
+    emoteBar.style.display = chars.length ? 'flex' : 'none';
     if (!c) { hud.innerHTML = ''; return; }
     const n = getNeeds(state, c.avatarId);
     saveState(state);
@@ -582,11 +650,27 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
 
       if (c.action) {
         const kind = c.action.type;
-        const elapsed = (kind === 'sleep' ? 3400 : 2200) - Math.max(0, c.action.until - t);
+        const durA = c.action.dur ?? 2200;
+        const elapsed = durA - Math.max(0, c.action.until - t);
         c.armL.rotation.x = 0; c.armR.rotation.x = 0;
+        c.armL.rotation.z = 0; c.armR.rotation.z = 0;
         c.legL.rotation.x = 0; c.legR.rotation.x = 0;
+        c.group.rotation.x = 0;
         if (kind === 'eat') {
           c.armR.rotation.x = -2.4 * Math.abs(Math.sin(t / 160));
+        } else if (kind === 'wave') {
+          c.armR.rotation.z = 2.3 + Math.sin(t / 120) * 0.5;
+          c.armR.rotation.x = -0.4;
+        } else if (kind === 'kiss') {
+          c.armR.rotation.x = -2.7;
+          c.group.rotation.y = c.dir + Math.sin(t / 300) * 0.15;
+        } else if (kind === 'heart') {
+          c.armL.rotation.x = -2.5; c.armR.rotation.x = -2.5;
+          c.armL.rotation.z = 0.5; c.armR.rotation.z = -0.5;
+          c.group.position.y = Math.abs(Math.sin(t / 260)) * 0.25;
+        } else if (kind === 'laugh') {
+          c.group.position.y = Math.abs(Math.sin(t / 100)) * 0.3;
+          c.group.rotation.x = Math.sin(t / 140) * 0.14;
         } else if (kind === 'dance') {
           c.group.rotation.y = c.dir + Math.sin(t / 130) * 0.7;
           c.group.position.y = Math.abs(Math.sin(t / 130)) * 0.35;
@@ -604,14 +688,16 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           c.group.rotation.x = (-Math.PI / 2) * k;
           c.group.rotation.y = c.dir;
         }
-        if (elapsed >= (kind === 'sleep' ? 3400 : 2200)) {
+        if (elapsed >= durA) {
           const wasSleep = kind === 'sleep' && c.action.bed && c.action.back;
           const back = c.action.back;
           c.action = undefined;
           c.group.rotation.x = 0;
           c.group.position.y = 0;
           c.armL.rotation.x = 0; c.armR.rotation.x = 0;
+          c.armL.rotation.z = 0; c.armR.rotation.z = 0;
           c.legL.rotation.x = 0; c.legR.rotation.x = 0;
+          c.idleNext = performance.now() + 6000 + Math.random() * 9000;
           if (wasSleep && back) {
             // despierta al pie de la cama y vuelve andando a la estación
             const bed = def.bedSpot!;
@@ -645,6 +731,14 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           c.group.position.y = Math.abs(step) * 0.09;
         }
       } else {
+        // pasea sola un ratito (estilo Livly/ZEPETO: el mundo vive sin tocarla)
+        if (t > c.idleNext) {
+          c.idleNext = t + 8000 + Math.random() * 10000;
+          c.walkTo = {
+            x: (Math.random() * 2 - 1) * (HX - 1.6),
+            z: HZ1 + Math.random() * (HZ2 - HZ1),
+          };
+        }
         c.group.scale.y = 1 + Math.sin(t / 420 + c.x) * 0.012;
         c.group.position.y = 0;
         c.legL.rotation.x = 0; c.legR.rotation.x = 0;

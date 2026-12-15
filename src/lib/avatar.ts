@@ -114,6 +114,10 @@ export const PIECES: Record<CategoryId, Piece[]> = {
       <path d="M55 66 Q44 134 62 140 Q72 104 64 72 Z" fill="#9d5bd2" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>
       <path d="M145 66 Q156 134 138 140 Q128 104 136 72 Z" fill="#9d5bd2" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>
       <path d="${CAP}" fill="#9d5bd2" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>` },
+    { id: 'melarosa', name: 'Melena rosa', svg: () => `
+      <path d="M55 66 Q44 134 62 140 Q72 104 64 72 Z" fill="#ff8fb1" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M145 66 Q156 134 138 140 Q128 104 136 72 Z" fill="#ff8fb1" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="${CAP}" fill="#ff8fb1" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>` },
   ],
   eyes: [
     { id: 'normal', name: 'Normales', svg: () => `
@@ -197,6 +201,49 @@ export const PIECES: Record<CategoryId, Piece[]> = {
         <path d="M134 126 Q143 138 146 148" fill="none" stroke="#ff6b6b" stroke-width="11" stroke-linecap="round"/>
         <polygon points="${star(100, 148, 14)}" fill="#ffd45e" stroke="${LINE}" stroke-width="2.5" stroke-linejoin="round"/>`,
     },
+    {
+      id: 'vaqueros', name: 'Jeans y camiseta', svg: () => `
+        <path d="M87 178 L84 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M87 178 L84 214" fill="none" stroke="#4a76bd" stroke-width="15" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="#4a76bd" stroke-width="15" stroke-linecap="round"/>
+        <path d="${TORSO}" fill="#f4f5f8" stroke="${LINE}" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="72" y="164" width="56" height="10" rx="3" fill="#4a76bd" stroke="${LINE}" stroke-width="3"/>
+        <circle cx="100" cy="169" r="2.2" fill="#ffd45e"/>`,
+    },
+    {
+      id: 'chandal', name: 'Chándal', svg: () => `
+        <path d="M87 178 L84 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M87 178 L84 214" fill="none" stroke="#3a3a44" stroke-width="15" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="#3a3a44" stroke-width="15" stroke-linecap="round"/>
+        <path d="M87 180 L85 212" fill="none" stroke="#8ae08a" stroke-width="3"/>
+        <path d="M113 180 L115 212" fill="none" stroke="#8ae08a" stroke-width="3"/>
+        <path d="${TORSO}" fill="#3a3a44" stroke="${LINE}" stroke-width="3.5" stroke-linejoin="round"/>
+        <line x1="100" y1="114" x2="100" y2="174" stroke="#8ae08a" stroke-width="4"/>`,
+    },
+    {
+      id: 'pijama', name: 'Pijama', svg: () => `
+        <path d="M87 178 L84 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M87 178 L84 214" fill="none" stroke="#7fa8d8" stroke-width="15" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="#7fa8d8" stroke-width="15" stroke-linecap="round"/>
+        <path d="${TORSO}" fill="#a8c8f0" stroke="${LINE}" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="88" cy="130" r="3" fill="#fff" opacity="0.85"/>
+        <circle cx="112" cy="150" r="3" fill="#fff" opacity="0.85"/>
+        <circle cx="98" cy="166" r="3" fill="#fff" opacity="0.85"/>`,
+    },
+    {
+      id: 'abrigo', name: 'Abrigo de otoño', svg: () => `
+        <path d="M87 178 L84 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="${LINE}" stroke-width="21" stroke-linecap="round"/>
+        <path d="M87 178 L84 214" fill="none" stroke="#5a5a72" stroke-width="15" stroke-linecap="round"/>
+        <path d="M113 178 L116 214" fill="none" stroke="#5a5a72" stroke-width="15" stroke-linecap="round"/>
+        <path d="M72 120 Q100 112 128 120 L132 186 Q100 196 68 186 Z" fill="#ff8a3c" stroke="${LINE}" stroke-width="3.5" stroke-linejoin="round"/>
+        <line x1="100" y1="116" x2="100" y2="190" stroke="${LINE}" stroke-width="3"/>
+        <circle cx="96" cy="140" r="2.6" fill="#ffd45e" stroke="${LINE}" stroke-width="1.5"/>
+        <circle cx="96" cy="160" r="2.6" fill="#ffd45e" stroke="${LINE}" stroke-width="1.5"/>`,
+    },
   ],
   accessory: [
     { id: 'ninguno', name: 'Ninguno', svg: () => '' },
@@ -234,6 +281,25 @@ export const PIECES: Record<CategoryId, Piece[]> = {
       id: 'capa', name: 'Capa de héroe', svg: () => `
         <path d="M70 118 Q40 170 48 210 L100 186 L152 210 Q160 170 130 118 Q100 108 70 118 Z" fill="#d8505f" stroke="${LINE}" stroke-width="3.5" stroke-linejoin="round" opacity="0.95"/>
         <path d="M78 118 Q100 128 122 118" fill="none" stroke="${LINE}" stroke-width="3"/>`,
+    },
+    {
+      id: 'gorro', name: 'Gorro de punto', svg: () => `
+        <path d="M52 54 Q100 2 148 54 Q100 30 52 54 Z" fill="#e8555f" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M52 54 Q100 34 148 54 Q100 62 52 54 Z" fill="#c9414b" stroke="${LINE}" stroke-width="3"/>
+        <circle cx="100" cy="16" r="8" fill="#fff" stroke="${LINE}" stroke-width="3"/>`,
+    },
+    {
+      id: 'bufanda', name: 'Bufanda', svg: () => `
+        <path d="M70 114 Q100 128 130 114 L130 126 Q100 142 70 126 Z" fill="#8ae08a" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="114" y="124" width="14" height="34" rx="5" fill="#6fce6f" stroke="${LINE}" stroke-width="3" transform="rotate(6 121 141)"/>
+        <line x1="70" y1="120" x2="130" y2="120" stroke="#5fae5f" stroke-width="3"/>`,
+    },
+    {
+      id: 'mochila', name: 'Mochila', svg: () => `
+        <rect x="66" y="120" width="14" height="44" rx="6" fill="#5a8bd8" stroke="${LINE}" stroke-width="3"/>
+        <rect x="120" y="120" width="14" height="44" rx="6" fill="#5a8bd8" stroke="${LINE}" stroke-width="3"/>
+        <rect x="66" y="120" width="14" height="10" rx="4" fill="#4a76bd"/>
+        <rect x="120" y="120" width="14" height="10" rx="4" fill="#4a76bd"/>`,
     },
   ],
   bg: [

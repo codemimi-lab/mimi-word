@@ -63,4 +63,15 @@ const { def } = Astro.props;
   .bar .fill.ok { background: linear-gradient(90deg, #f5b942, #ffd45e); }
   .bar .fill.bad { background: linear-gradient(90deg, #e05a5a, #ff8a8a); }
   .hud-tip { margin-top: 10px; color: var(--ink-soft); }
+  .emote-bar {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: center;
+  }
+  .emote-btn {
+    font: inherit; font-weight: 800; border: 2px solid #e7e2f6; background: #fff;
+    border-radius: 14px; padding: 8px 14px; cursor: pointer; color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 74px;
+  }
+  .emote-btn:hover { border-color: var(--violet); background: #f7f3ff; }
+  .emote-btn span { font-size: 1.4rem; }
+  .emote-btn small { font-size: .7rem; color: var(--ink-soft); }
 </style>
