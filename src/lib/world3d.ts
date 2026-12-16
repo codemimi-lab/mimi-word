@@ -113,6 +113,7 @@ export const LOC3: Loc3[] = [
     stations: [
       { id: 'fuente', label: '⛲ Fuente', x: 6, z: 2.2, need: 'happy', boost: 26, anim: 'dance', msgs: ['⛲ ¡Bailas junto a la fuente!', '💦 El agua hace un arco bonito.', '🕊️ Las palomas aplauden (más o menos).'] },
       { id: 'banco', label: '🪑 Banco', x: -3, z: 11, need: 'energy', boost: 20, anim: 'sit', msgs: ['🪑 Ves pasar los coches desde el banco.', '🍦 Pasa un heladero callejero.', '🌆 La ciudad es preciosa al atardecer.'] },
+      { id: 'stars', label: '🔭 Cazar estrellas', x: 16, z: 2, need: 'happy', boost: 40, anim: 'sit', msgs: ['🔭 ¡A por las estrellas!'] },
     ],
     exits: [
       { label: '🏠 Mi Casa', x: -42, z: -11.5, to: 'casa' },
@@ -227,64 +228,38 @@ export const LOC3: Loc3[] = [
     sky: '#efe9e2',
     ground: { w: 26, d: 18, color: '#c89058' },
     props: [
+      // base
       { kind: 'box', args: [28, 0.9, 20], color: '#d9cfbf', pos: [0, -0.46, 0] },
       ...wallSet('#efc0a8', '#e9b49b'),
-      // puerta principal con marco y picaporte
+      // puerta de la calle con picaporte
       { kind: 'box', args: [2.4, 4.2, 0.4], color: '#fff', pos: [5.5, 2.1, -7.9] },
       { kind: 'box', args: [1.8, 3.6, 0.42], color: '#6d4426', pos: [5.5, 1.8, -7.85] },
       { kind: 'sphere', args: [0.12], color: '#ffd45e', pos: [6.1, 1.8, -7.6] },
-      // ventana tipo bay window con cortinas
+      // ventana bay con cortinas
       { kind: 'box', args: [4.4, 3, 0.3], color: '#fff', pos: [-5.5, 3.1, -7.95] },
-      { kind: 'plane', args: [3.8, 2.4], color: '#9fd8ff', pos: [-5.5, 3.1, -7.75] },
+      { kind: 'plane', args: [3.8, 2.4], color: '#bfe3ff', pos: [-5.5, 3.1, -7.75] },
       { kind: 'box', args: [0.5, 2.8, 0.2], color: '#c94f4f', pos: [-7.3, 3.1, -7.7] },
       { kind: 'box', args: [0.5, 2.8, 0.2], color: '#c94f4f', pos: [-3.7, 3.1, -7.7] },
-      // escalera en la esquina derecha
-      ...[0, 1, 2, 3, 4, 5].map((i): Prop => ({ kind: 'box', args: [3, 0.5, 1], color: '#c9b18a', pos: [10.2, 0.25 + i * 0.55, -6.5 + i * 1] })),
+      // escalera decorativa a la derecha
+      ...[0, 1, 2, 3, 4, 5].map((k): Prop => ({ kind: 'box', args: [3, 0.5, 1], color: '#c9b18a', pos: [10.2, 0.25 + k * 0.55, -6.5 + k * 1] })),
       { kind: 'box', args: [0.22, 3.8, 0.22], color: '#8a5a2c', pos: [8.9, 1.1, -6.2] },
       { kind: 'box', args: [0.22, 3.8, 0.22], color: '#8a5a2c', pos: [8.9, 3.4, -1.4] },
       { kind: 'box', args: [0.2, 0.2, 5.4], color: '#8a5a2c', pos: [8.9, 4.9, -3.8] },
-      // lámpara de techo (araña)
-      { kind: 'cyl', args: [0.08, 0.08, 1.2], color: '#3a2f4a', pos: [-7, 5.4, 0] },
-      { kind: 'sphere', args: [0.55], color: '#ffe9a0', pos: [-7, 4.6, 0] },
-      // sofá teal de dibujo clásico
-      { kind: 'box', args: [3.6, 0.8, 1.7], color: '#3f8fbf', pos: [-7.5, 0.55, 1.4] },
-      { kind: 'box', args: [3.6, 1.2, 0.5], color: '#5aaed6', pos: [-7.5, 1.2, 2.4] },
-      { kind: 'box', args: [0.5, 1.1, 1.7], color: '#3f8fbf', pos: [-9.4, 0.85, 1.4] },
-      { kind: 'box', args: [0.5, 1.1, 1.7], color: '#3f8fbf', pos: [-5.6, 0.85, 1.4] },
-      // TV con mueble
-      { kind: 'box', args: [2.6, 1.6, 0.25], color: '#2f2740', pos: [-11.9, 2.1, -1] },
-      { kind: 'plane', args: [2.2, 1.2], color: '#6bdcff', pos: [-11.72, 2.1, -1] },
-      { kind: 'box', args: [2.8, 0.8, 0.9], color: '#8a5a2c', pos: [-11.8, 0.4, -1] },
-      // alfombra de baile
-      { kind: 'cyl', args: [2.6, 2.6, 0.05], color: '#b06ab0', pos: [-9.5, 0.03, 4] },
-      // cama del rincón (dormitorio)
-      { kind: 'box', args: [3.2, 0.5, 2.2], color: '#b5793f', pos: [-9.8, 0.25, -5.8] },
-      { kind: 'box', args: [3.1, 0.35, 2.1], color: '#fff', pos: [-9.8, 0.68, -5.8] },
-      { kind: 'box', args: [3.15, 0.22, 1.4], color: '#ff9ec4', pos: [-9.8, 0.92, -5.4] },
-      { kind: 'box', args: [1.2, 0.25, 0.6], color: '#fff', pos: [-10.6, 0.98, -6.6] },
-      { kind: 'box', args: [0.3, 1.6, 2.4], color: '#8a5a2c', pos: [-11.4, 0.8, -5.8] },
-      // nevera cocina rincón
-      { kind: 'box', args: [1.5, 2.9, 1.3], color: '#e7f4ff', pos: [11.2, 1.45, -3] },
-      { kind: 'box', args: [0.12, 0.8, 0.12], color: '#6f9cc0', pos: [10.4, 1.9, -2.6] },
-      // mesa y lámpara de pie
-      { kind: 'box', args: [1.8, 0.14, 1.1], color: '#b5793f', pos: [3, 0.95, 4.5] },
-      { kind: 'cyl', args: [0.12, 0.12, 2.6], color: '#3a2f4a', pos: [-5.4, 1.3, 3.8] },
-      { kind: 'cone', args: [0.7, 0.9], color: '#ffd45e', pos: [-5.4, 2.9, 3.8] },
-      // plantas
+      // arana de techo
+      { kind: 'cyl', args: [0.08, 0.08, 1.2], color: '#3a2f4a', pos: [-4, 5.4, 0] },
+      { kind: 'sphere', args: [0.55], color: '#ffe9a0', pos: [-4, 4.6, 0] },
+      // planta de bienvenida
       { kind: 'cone', args: [0.8, 2], color: '#5fb86b', pos: [11.5, 1.4, 4] },
       { kind: 'cyl', args: [0.45, 0.4, 0.9], color: '#c96a3b', pos: [11.5, 0.45, 4] },
     ],
-    stations: [
-      { id: 'nevera', label: '🍕 Comer', x: 9.9, z: -1.6, need: 'hunger', boost: 40, anim: 'eat', msgs: ['🍕 ¡Ñam ñam!', '🥛 ¡Leche fresquita!', '🍎 ¡Cric cric!'] },
-      { id: 'cama', label: '😴 Dormir', x: -8.4, z: -4.2, need: 'energy', boost: 45, anim: 'sleep', msgs: ['😴 ¡Qué buen sueño!', '🌙 Dulces sueños.', '⚡ ¡Energía recargada!'] },
-      { id: 'sofa', label: '🧸 Sofá', x: -7.5, z: 3.4, need: 'energy', boost: 22, anim: 'sit', msgs: ['🛋️ Qué blandito.', '📖 Un rato de lectura.', '🐈 Ronronea con el gatito.'] },
-      { id: 'tele', label: '🕺 Bailar', x: -9.5, z: 4.2, need: 'happy', boost: 35, anim: 'dance', msgs: ['🕺 ¡Tu mejor paso!', '🎶 La la la~', '💃 ¡Aplausos!'] },
-    ],
-    bedSpot: { x: -9.8, z: -5.8, y: 0.95 },
+    stations: [],
     pets: [
       { id: 'toby', name: 'Toby', color: '#e8b25c', x: -2, z: 5, wander: [[-7.5, 4.5], [0, 6], [4, 3], [-3, 1], [7, 0]], msgs: ['🐶 ¡Guau guau!', '🦴 ¡Trae su hueso!', '🐾 Pide mimos.'] },
     ],
     spawns: [[-4, 5], [1, 6], [5, 4]],
+    night: true,
+    cam: [16, 14, 26],
+    lookAt: [0, 2, -3],
   },
   {
     id: 'parque',
@@ -919,105 +894,37 @@ export const LOC3: Loc3[] = [
     sky: '#efe9e2',
     ground: { w: 30, d: 24, color: '#eae3d7' },
     props: [
-      // platea base y reborde
+      // platea
       { kind: 'box', args: [30, 0.7, 24], color: '#cfcdd8', pos: [0, -0.36, 0] },
-      // ---- muros bajos blancos estilo casa de muñecas ----
-      // pared trasera y laterales
+      // muros exteriores
       ...wallSeg(26, 0.35, 0, -11.5, 3.6),
-      ...wallSeg(0.35, 20, -12.8, -1.5, 3.6),
-      ...wallSeg(0.35, 20, 12.8, -1.5, 3.6),
-      // dormitorios atrás: muros divisorios
-      ...wallSeg(7, 0.3, -9.3, -5, 3),
-      ...wallSeg(0.3, 6.5, -5.8, -8.2, 3),
-      ...wallSeg(6, 0.3, -2.8, -11.5 + 4.8, 3),
-      ...wallSeg(0.3, 4.8, 0.2, -9.1, 3),
-      // cocina-comedor cerrada al fondo derecha
-      ...wallSeg(0.3, 6.5, 5.4, -8.2, 3),
-      ...wallSeg(7.2, 0.3, 9, -5, 3),
-      // baño mini
-      ...wallSeg(3.4, 0.3, 10.9, -1.6, 2.6),
-      // ---- dormitorio grande (atrás izquierda) ----
-      ...bedAt(-9.4, -8.6, '#2f2740', 0),
-      { kind: 'box', args: [1, 0.7, 1], color: '#8a5a2c', pos: [-11.7, 0.35, -6.7] },
-      { kind: 'cyl', args: [0.35, 0.3, 1.1], color: '#ffd45e', pos: [-11.7, 1.25, -6.7] },
-      { kind: 'box', args: [2.2, 2.2, 0.6], color: '#c98a4b', pos: [-6.6, 1.1, -11] },
-      // ---- segunda cama (dormitorio 2) ----
-      ...bedAt(-2.9, -9.4, '#3a2f4a', 1),
-      // ---- cocina (derecha atrás) ----
-      { kind: 'box', args: [6.4, 1, 1.1], color: '#5a3a2c', pos: [9.4, 0.5, -10.8] },
-      { kind: 'box', args: [6.2, 0.16, 0.9], color: '#f4f4f6', pos: [9.4, 1.06, -10.8] },
-      { kind: 'box', args: [3, 0.9, 1.4], color: '#3f4a63', pos: [8.6, 0.45, -7.6] },
-      { kind: 'cyl', args: [0.3, 0.3, 0.66], color: '#ff8a5c', pos: [7.4, 0.33, -6.5] },
-      { kind: 'cyl', args: [0.3, 0.3, 0.66], color: '#6bdcff', pos: [8.6, 0.33, -6.5] },
-      { kind: 'cyl', args: [0.3, 0.3, 0.66], color: '#ffd45e', pos: [9.8, 0.33, -6.5] },
-      { kind: 'sphere', args: [0.28], color: '#ff6b6b', pos: [8.4, 1.05, -7.6] },
-      { kind: 'sphere', args: [0.28], color: '#8ae08a', pos: [8.9, 1.05, -7.7] },
-      // mesa comedor negra
-      { kind: 'box', args: [3.4, 0.16, 1.5], color: '#2f2740', pos: [2.8, 0.92, -7.8] },
-      { kind: 'box', args: [0.16, 0.9, 0.16], color: '#5a5a72', pos: [1.5, 0.45, -7.8] },
-      { kind: 'box', args: [0.16, 0.9, 0.16], color: '#5a5a72', pos: [4.1, 0.45, -7.8] },
-      ...[1.9, 3.7].flatMap((x): Prop[] => [
-        { kind: 'box', args: [0.8, 0.5, 0.8], color: '#c9c7d8', pos: [x, 0.25, -6.6] },
-        { kind: 'box', args: [0.8, 1, 0.18], color: '#c9c7d8', pos: [x, 0.75, -6.25] },
-      ]),
-      // ---- baño (derecha media) ----
-      { kind: 'cyl', args: [0.9, 0.8, 0.7], color: '#fff', pos: [11.3, 0.35, -0.4] },
-      { kind: 'box', args: [0.8, 0.9, 0.6], color: '#fff', pos: [11.9, 0.45, -2.6] },
-      { kind: 'cyl', args: [0.28, 0.28, 0.1], color: '#9fd8ff', pos: [11.9, 0.95, -2.6] },
-      // ---- salón delante izquierda (alfombra roja del参考) ----
-      { kind: 'cyl', args: [2.6, 2.6, 0.06], color: '#b8323c', pos: [-7.5, 0.04, 3.5] },
-      { kind: 'box', args: [3.6, 0.85, 1.4], color: '#5a5a72', pos: [-7.5, 0.43, 5.4] },
-      { kind: 'box', args: [3.6, 1.1, 0.4], color: '#5a5a72', pos: [-7.5, 0.95, 6.1] },
-      { kind: 'box', args: [0.9, 0.5, 0.7], color: '#b8323c', pos: [-8.4, 0.95, 5.2] },
-      { kind: 'box', args: [0.9, 0.5, 0.7], color: '#b8323c', pos: [-6.6, 0.95, 5.2] },
-      { kind: 'box', args: [1.6, 0.4, 1], color: '#8a5a2c', pos: [-7.5, 0.2, 3.4] },
-      { kind: 'box', args: [0.9, 1.7, 0.9], color: '#3f8fbf', pos: [-10.4, 0.45, 3.2], rot: [0, 0.5, 0] },
-      { kind: 'plane', args: [2.6, 1.5], color: '#111', pos: [-12.55, 1.9, 1.5], rot: [0, Math.PI / 2, 0] },
-      // ---- pista de baile centro (fiesta) ----
-      { kind: 'cyl', args: [2.3, 2.3, 0.06], color: '#c9c7e8', pos: [0.5, 0.04, 2.5] },
-      // ---- terraza derecha con barandilla curva + tumbonas ----
-      ...railingArc(6.5, 4.5, 9, -0.4, 1.6),
-      { kind: 'box', args: [1.1, 0.4, 2.4], color: '#5aaed6', pos: [10.6, 0.6, 6], rot: [0, 0.3, 0] },
-      { kind: 'box', args: [1.1, 0.4, 2.4], color: '#5aaed6', pos: [8.4, 0.6, 7.4], rot: [0, 0.7, 0] },
-      { kind: 'cyl', args: [0.7, 0.7, 0.1], color: '#fff', pos: [9.6, 0.8, 5] },
-      // ---- escalera curva del vestibulo (sube al altillo XL) ----
+      ...wallSeg(0.35, 20, -13, -1.5, 3.6),
+      ...wallSeg(0.35, 20, 13, -1.5, 3.6),
+      // muros divisorios de habitaciones (sin muebles: la decoras tu)
+      ...wallSeg(9, 0.3, -8, -4.4, 2.6),
+      ...wallSeg(0.3, 7, -12.6, -8, 2.6),
+      ...wallSeg(6, 0.3, -2.8, -6.7, 2.6),
+      ...wallSeg(0.3, 6.5, -5.6, -8, 2.6),
+      ...wallSeg(0.3, 18.5, 5.2, -2, 2.6),
+      ...wallSeg(7.4, 0.3, 8.8, -5.2, 2.6),
+      ...wallSeg(7.4, 0.3, 8.8, -1.5, 2.6),
+      // cristaleras del salon
+      ...[-8, -4].map((x): Prop => ({ kind: 'plane', args: [3.2, 2.6], color: '#9fd8ff', pos: [x, 1.9, -11.3] })),
+      // entrada: peldanos, columnas y dosel
+      ...[0, 1, 2].map((k): Prop => ({ kind: 'box', args: [7, 0.3, 1.2], color: '#d9d7e0', pos: [0.5, -0.05 - k * 0.28, 12.4 + k * 1.15] })),
+      ...[-3.2, 4.2].map((x): Prop => ({ kind: 'cyl', args: [0.5, 0.55, 5], color: '#fffdf6', pos: [x, 2.5, 11.4] })),
+      { kind: 'box', args: [9.6, 0.7, 1.4], color: '#f7f3e8', pos: [0.5, 5.3, 11.4] },
+      // escalera de caracol + altillo (estructura)
       ...spiralStairs(2.5, -2.6, 9, 0.52),
       { kind: 'box', args: [14, 0.35, 7], color: '#f4f4f6', pos: [1, 4.55, -5.3] },
       ...[-5.9, 1, 7.9].map((x): Prop => ({ kind: 'cyl', args: [0.16, 0.18, 4.4], color: '#d9d5c8', pos: [x, 2.2, -1.9] })),
       ...Array.from({ length: 10 }, (_, k): Prop => ({ kind: 'box', args: [0.12, 0.9, 0.12], color: '#8a8a9a', pos: [-5.5 + k * 1.5, 5.35, -1.95] })),
       { kind: 'box', args: [13.6, 0.14, 0.22], color: '#3a2f4a', pos: [1, 5.85, -1.95] },
-      { kind: 'cyl', args: [2.2, 2.2, 0.06], color: '#b06ab0', pos: [1.5, 4.76, -5.6] },
-      { kind: 'box', args: [2.8, 0.6, 1.3], color: '#b8323c', pos: [-1, 5.03, -7.6] },
-      { kind: 'box', args: [2.8, 0.9, 0.35], color: '#c94f4f', pos: [-1, 5.3, -8.25] },
-      { kind: 'cyl', args: [0.6, 0.66, 0.5], color: '#ffd45e', pos: [4.2, 5, -7.6] },
-      { kind: 'cyl', args: [0.1, 0.1, 1.6], color: '#5a5a72', pos: [6.8, 5.5, -6.5] },
-      { kind: 'cone', args: [0.55, 0.7], color: '#ffe9a0', pos: [6.8, 6.55, -6.5] },
-      { kind: 'cyl', args: [0.4, 0.35, 0.6], color: '#c96a3b', pos: [6.9, 5, -2.8] },
-      { kind: 'sphere', args: [0.65], color: '#4d9e5f', pos: [6.9, 5.8, -2.8] },
-      { kind: 'box', args: [2.6, 1.7, 0.6], color: '#a8794f', pos: [-4.5, 5.58, -8.4] },
-      ...[-0.9, 0, 0.9].map((dx, k): Prop => ({ kind: 'box', args: [0.6, 0.5, 0.4], color: ['#5a8bd8', '#8ae08a', '#f5b942'][k], pos: [-4.5 + dx, 5.7, -8.25] })),
-      // plantas repartidas
-      ...[[-1.2, -5.6], [5.9, -5.9], [-3.4, 1.4], [12, 3.5]].flatMap(([x, z]): Prop[] => [
-        { kind: 'cone', args: [0.55, 1.5], color: '#5fb86b', pos: [x, 1.2, z] },
-        { kind: 'cyl', args: [0.35, 0.3, 0.7], color: '#c96a3b', pos: [x, 0.35, z] },
-      ]),
-      // ---- frontones / remates de muro alto tipo fachada ----
-      { kind: 'box', args: [7.5, 3.6, 0.35], color: '#f4f4f6', pos: [-9.3, 1.8, -11.5], rot: [0, 0, 0] },
-      // entrada: peldaños delanteros
-      ...[0, 1, 2].map((i): Prop => ({ kind: 'box', args: [6, 0.3, 1.2], color: '#d9d7e0', pos: [0.5, -0.05 - i * 0.28, 12.4 + i * 1.15] })),
-      // ---- barandilla perimetral delantera ----
-      ...railingRow(-13, 13, 11.6, 1.1),
-      // columnas de la entrada
-      ...[-3.2, 4.2].map((x): Prop => ({ kind: 'cyl', args: [0.5, 0.55, 5], color: '#fffdf6', pos: [x, 2.5, 11.4] })),
-      { kind: 'box', args: [9.6, 0.7, 1.4], color: '#f7f3e8', pos: [0.5, 5.3, 11.4] },
+      // jardin delantero con setos
+      { kind: 'box', args: [24, 0.08, 5], color: '#8fd47f', pos: [0, 0.05, 9] },
+      ...[-8, -4, 4, 8].map((x): Prop => ({ kind: 'sphere', args: [0.7], color: '#4d9e5f', pos: [x, 0.5, 10.6] })),
     ],
-    stations: [
-      { id: 'cama', label: '😴 Dormir', x: -7.6, z: -7.6, need: 'energy', boost: 45, anim: 'sleep', msgs: ['😴 ¡Cama de mansionario!', '🌙 Sueños con escaleras de caracol.', '⚡ ¡Despiertas como nueva!'] },
-      { id: 'cocina', label: '🍕 Cocina', x: 7.6, z: -8.8, need: 'hunger', boost: 40, anim: 'eat', msgs: ['🍕 ¡Cocina de chef!', '🥗 Ensalada del jardín.', '🍰 ¡Hasta hay postre!'] },
-      { id: 'sofa', label: '🧸 Sofá', x: -7.5, z: 4, need: 'energy', boost: 22, anim: 'sit', msgs: ['🛋️ El sofá rojo del salón.', '📺 Ponen tu serie favorita.', '🐈 El gato de la mansión ronronea.'] },
-      { id: 'fiesta', label: '🕺 Fiesta', x: 0.5, z: 2.5, need: 'happy', boost: 36, anim: 'dance', msgs: ['🕺 ¡Fiesta en la pista!', '✨ ¡Giras como en el musical!', '💃 Los invitados aplauden.'] },
-      { id: 'stars', label: '🔭 Cazar estrellas', x: 5.6, z: -6.6, floor: 1, need: 'happy', boost: 40, anim: 'sit', msgs: ['🔭 ¡A por las estrellas!'] },
-    ],
+    stations: [],
     floors: [
       { y: 0, minX: -11.5, maxX: 11.5, minZ: -9.5, maxZ: 9.5 },
       { y: 4.75, minX: -5.6, maxX: 7.6, minZ: -8.4, maxZ: -2.3 },
@@ -1026,13 +933,14 @@ export const LOC3: Loc3[] = [
       { id: 'subir', label: '🌀 Al altillo', from: 0, to: 1, base: [-0.4, -2.6], dest: [-3.2, -4.5], yFrom: 0, yTo: 4.75, msgs: ['🌀 ¡Al salón de arriba!'] },
       { id: 'bajar', label: '🌀 Bajar', from: 1, to: 0, base: [3, -3.4], dest: [-1.8, -1.8], yFrom: 4.75, yTo: 0, msgs: ['🌀 De vuelta abajo'] },
     ],
-    bedSpot: { x: -9.4, z: -8.6, y: 0.95 },
     pets: [
-      { id: 'toby', name: 'Toby', color: '#e8b25c', x: -3, z: 8, wander: [[-8, 8], [4, 6], [10, 3], [-2, -3], [6, -8]], msgs: ['🐶 ¡Guardián de la mansión!', '🦴 Esconde huesos bajo la alfombra roja.', '🐾 Sube la escalera de dos en dos.'] },
-      { id: 'coco', name: 'Coco', color: '#fff', x: 9, z: 6, wander: [[9, 6], [5, 8], [11, 8]], msgs: ['🐕 Se echa al sol en la terraza.', '💦 ¡Se mojó en la ducha!]'], },
+      { id: 'toby', name: 'Toby', color: '#e8b25c', x: -2, z: 6, wander: [[-7, 5], [2, 7], [8, 3], [-3, 1]], msgs: ['🐶 ¡Guardia en la mansión!', '🦴 Entierra huesos en el jardín.'] },
+      { id: 'coco', name: 'Coco', color: '#fff', x: 9, z: 6, wander: [[9, 6], [5, 8], [11, 7]], msgs: ['🐕 ¡Coco patrulla el jardín!', '✨ Blanco como las columnas.'] },
     ],
     spawns: [[-2, 7], [3, 8], [7, 6]],
-    cam: [17, 16, 22],
-    lookAt: [0, 1, -2],
+    night: true,
+    cam: [17, 16, 24],
+    lookAt: [0, 3, -2],
   },
+
 ];

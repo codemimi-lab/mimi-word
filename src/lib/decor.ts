@@ -163,3 +163,27 @@ export const DECOR_ITEMS: DecorItem[] = [
 export function decorById(id: string): DecorItem | undefined {
   return DECOR_ITEMS.find((d) => d.id === id);
 }
+
+// Muebles que al tocarlos hacen algo (estilo ZEPETO: tu casa, tus reglas)
+export interface ItemFunc {
+  anim: 'eat' | 'sleep' | 'dance' | 'sit'
+  need: 'hunger' | 'energy' | 'happy'
+  boost: number
+  msgs: string[]
+}
+
+export const ITEM_FUNC: Record<string, ItemFunc> = {
+  cama: { anim: 'sleep', need: 'energy', boost: 45, msgs: ['😴 Tu cama, tu siesta.', '🌙 Qué blandita la tuya.', '⚡ ¡Energía recargada!'] },
+  camita: { anim: 'sleep', need: 'energy', boost: 40, msgs: ['😴 ¡Qué camita tan cuqui!', '⚡ ¡A despertar!'] },
+  nevera: { anim: 'eat', need: 'hunger', boost: 40, msgs: ['🥛 De tu nevera, ¡leche!', '🍎 Cruj cruj...', '🍰 ¡Hasta hay tarta!'] },
+  mesita: { anim: 'eat', need: 'hunger', boost: 30, msgs: ['🍩 Merienda en tu mesa dulce.', '🧁 Un donut y otro... y otro.'] },
+  sofa: { anim: 'sit', need: 'energy', boost: 28, msgs: ['🛋️ Tu sofá de 3 plazas.', '📖 Lecturita cómoda.'] },
+  puf: { anim: 'sit', need: 'energy', boost: 18, msgs: ['🪑 Sentadita en el puf.', '💭 Cuentas nubes.'] },
+  osito: { anim: 'sit', need: 'energy', boost: 20, msgs: ['🧸 Abrazo de osito gigante.', '💤 Siesta con el peluche.'] },
+  disco: { anim: 'dance', need: 'happy', boost: 34, msgs: ['🪩 ¡Discoteca en casa!', '🕺 Bailas hasta abajo.'] },
+  arcoiris: { anim: 'dance', need: 'happy', boost: 22, msgs: ['🌈 Saltas los escaloncitos.', '🎨 Tu escalera de juego.'] },
+  tele: { anim: 'sit', need: 'happy', boost: 20, msgs: ['📺 Tu serie favorita.', '🍿 Palomitas opcionales.'] },
+  piano: { anim: 'dance', need: 'happy', boost: 28, msgs: ['🎹 ¡Tocas una melodía loca!', '🎶 Do re mi... ¡y baile!'] },
+  alfombra: { anim: 'dance', need: 'happy', boost: 18, msgs: ['💃 Tu pista de baile privada.', '🌀 ¡Vueltas sobre la alfombra!'] },
+  estanteria: { anim: 'sit', need: 'happy', boost: 16, msgs: ['📚 Eliges cuento de tu estantería.', '🦕 ¡Uno de dinosaurios!'] },
+};

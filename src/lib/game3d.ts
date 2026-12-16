@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { loadState, saveState, refreshHearts, getNeeds, clamp } from './storage';
-import { DECOR_ITEMS, decorById } from './decor';
+import { DECOR_ITEMS, decorById, ITEM_FUNC } from './decor';
 
 export interface StationDef {
   id: string
@@ -929,14 +929,17 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     }, 1000);
   }
 
-  function doAction(c: Char, st: StationDef) {
+  function doAction(c: Char, st: StationDef, bedPos?: { x: number; z: number; y?: number }) {
     if (st.id === 'stars') { starGame(c); return; }
     const dur = st.anim === 'sleep' ? 3400 : 2200;
     c.action = { type: st.anim, until: performance.now() + dur, dur };
-    if (st.anim === 'sleep' && def.bedSpot) {
-      c.action!.bed = { ...def.bedSpot };
+    if (st.anim === 'sleep') {
+      const src = bedPos ?? def.bedSpot;
+      c.action!.bed = src
+        ? { x: src.x, z: src.z, y: (src.y ?? 0.85) }
+        : { x: c.x, z: c.z - 0.6, y: 0.3 };
       c.action!.back = { x: st.x, z: st.z };
-      floatText({ x: def.bedSpot.x, z: def.bedSpot.z }, '😴💤');
+      floatText({ x: c.action!.bed.x, z: c.action!.bed.z }, '😴💤');
     }
     beep(600, 0.09);
     setTimeout(() => {
@@ -1073,6 +1076,26 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
           }
           addHearts();
         }
+        return;
+      }
+    }
+    // tocar un mueble colocado por ti -> usar su funcion (cama, nevera, disco...)
+    const furnHit = r.intersectObjects(decorGroup.children, true)[0];
+    if (furnHit) {
+      let obj4: THREE.Object3D | null = furnHit.object;
+      while (obj4 && !obj4.userData.decorUid) obj4 = obj4.parent;
+      const uid4 = obj4?.userData.decorUid as string | undefined;
+      const d = decorList.find((x) => x.uid === uid4);
+      const fn = d ? ITEM_FUNC[d.item] : undefined;
+      const c = chars[selected];
+      if (d && fn && c && !c.action && !c.walkTo) {
+        const st: StationDef = { id: d.item, label: d.item, x: d.x, z: d.z, need: fn.need, boost: fn.boost, anim: fn.anim, msgs: fn.msgs };
+        c.walkTo = {
+          x: d.x + 1.0,
+          z: d.z + 1.0,
+          after: () => { doAction(c, st, { x: d.x, z: d.z }); addHearts(); },
+        };
+        beep(540, 0.07);
         return;
       }
     }
@@ -1550,6 +1573,21 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     petPos: () => pets.map((p) => ({ name: p.def.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })),
     charState: () => chars.map((c) => ({ name: c.name, x: +c.x.toFixed(2), z: +c.z.toFixed(2), floor: c.floor, action: c.action?.type ?? null, visible: c.group.visible })),
     playStars: () => starGame(chars[selected]),
+    place(itemId: string, x: number, z: number) {
+      decorList.push({ uid: Math.random().toString(36).slice(2, 9), item: itemId, x, z });
+      saveDecor();
+      renderDecorations();
+      return decorList.length;
+    },
+    useFurn() {
+      const d = decorList.find((x) => ITEM_FUNC[x.item]);
+      const c = chars[selected];
+      if (!d || !c || c.action || c.walkTo) return false;
+      const fn = ITEM_FUNC[d.item];
+      const st: StationDef = { id: d.item, label: d.item, x: d.x, z: d.z, need: fn.need, boost: fn.boost, anim: fn.anim, msgs: fn.msgs };
+      c.walkTo = { x: d.x + 1, z: d.z + 1, after: () => { doAction(c, st, { x: d.x, z: d.z }); addHearts(); } };
+      return true;
+    },
     go(x: number, z: number) {
       const c = chars[selected];
       if (!c) return false;
@@ -1585,6 +1623,12 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   window.addEventListener('resize', resize);
   resize();
   renderDecorations();
+  if ((def.id === 'casa' || def.id === 'mansion') && decorList.length === 0) {
+    setTimeout(() => {
+      const c = chars[selected];
+      if (c) floatText(c, '🛋️ Casa vacía: pulsa DECORAR, coloca cama/nevera/puf… ¡y luego tócalos para usarlos!');
+    }, 1200);
+  }
   decorBtns[0]?.classList.add('sel');
   renderHud();
   animate();
