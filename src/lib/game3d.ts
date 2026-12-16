@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { loadState, saveState, refreshHearts, getNeeds, clamp } from './storage';
-import { DECOR_ITEMS, decorById, ITEM_FUNC } from './decor';
+import { DECOR_ITEMS, decorById, ITEM_FUNC, SECTION_LABELS, type DecorSection } from './decor';
 
 export interface StationDef {
   id: string
@@ -608,26 +608,56 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   decorToggle.className = 'emote-btn';
   decorToggle.innerHTML = '<span>🛋️</span><small>Decorar</small>';
   decorBar.appendChild(decorToggle);
-  const decorBtns: HTMLElement[] = [];
-  for (const it of DECOR_ITEMS) {
-    const b = document.createElement('button');
-    b.className = 'emote-btn';
-    b.innerHTML = `<span>${it.emoji}</span><small>${it.name}</small>`;
-    b.style.display = 'none';
-    b.addEventListener('click', () => {
-      decorItem = it.id;
-      decorBtns.forEach((x) => x.classList.remove('sel'));
-      b.classList.add('sel');
-    });
-    decorBar.appendChild(b);
-    decorBtns.push(b);
+
+  const secWrap = document.createElement('div');
+  secWrap.className = 'emote-bar';
+  secWrap.style.display = 'none';
+  decorBar.insertAdjacentElement('afterend', secWrap);
+  const itemWrap = document.createElement('div');
+  itemWrap.className = 'emote-bar';
+  itemWrap.style.display = 'none';
+  secWrap.insertAdjacentElement('afterend', itemWrap);
+
+  let activeSection: DecorSection = 'muebles';
+  function renderSecTabs() {
+    secWrap.innerHTML = '';
+    for (const sc of SECTION_LABELS) {
+      const t = document.createElement('button');
+      t.className = 'emote-btn' + (sc.id === activeSection ? ' sel' : '');
+      t.innerHTML = `<small>${sc.label}</small>`;
+      t.addEventListener('click', () => {
+        activeSection = sc.id;
+        renderSecTabs();
+        renderItemBtns();
+      });
+      secWrap.appendChild(t);
+    }
   }
+  function renderItemBtns() {
+    itemWrap.innerHTML = '';
+    for (const it of DECOR_ITEMS) {
+      if (it.section !== activeSection) continue;
+      const b = document.createElement('button');
+      b.className = 'emote-btn' + (decorItem === it.id ? ' sel' : '');
+      b.innerHTML = `<span>${it.emoji}</span><small>${it.name}</small>`;
+      b.addEventListener('click', () => {
+        decorItem = it.id;
+        renderItemBtns();
+      });
+      itemWrap.appendChild(b);
+    }
+  }
+  renderSecTabs();
+  renderItemBtns();
   mount.insertAdjacentElement('afterend', decorBar);
+  decorBar.insertAdjacentElement('beforebegin', itemWrap);
+  itemWrap.insertAdjacentElement('beforebegin', secWrap);
 
   function setDecorMode(on: boolean) {
     decorMode = on;
     decorToggle.classList.toggle('sel', on);
-    decorBtns.forEach((x) => { x.style.display = on ? 'flex' : 'none'; });
+    secWrap.style.display = on ? 'flex' : 'none';
+    itemWrap.style.display = on ? 'flex' : 'none';
     if (on) toast2('Modo decoración: toca el suelo para colocar, toca un mueble para quitarlo');
   }
   decorToggle.addEventListener('click', () => setDecorMode(!decorMode));
@@ -1623,13 +1653,12 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   window.addEventListener('resize', resize);
   resize();
   renderDecorations();
-  if ((def.id === 'casa' || def.id === 'mansion') && decorList.length === 0) {
+  if ((def.stations ?? []).length === 0 && decorList.length === 0 && def.id !== 'ciudad') {
     setTimeout(() => {
       const c = chars[selected];
-      if (c) floatText(c, '🛋️ Casa vacía: pulsa DECORAR, coloca cama/nevera/puf… ¡y luego tócalos para usarlos!');
+      if (c) floatText(c, '🛋️ Está vacío: pulsa DECORAR, elige sección y coloca muebles… ¡y luego tócalos para usarlos!');
     }, 1200);
   }
-  decorBtns[0]?.classList.add('sel');
   renderHud();
   animate();
   window.addEventListener('pagehide', persistPositions);
