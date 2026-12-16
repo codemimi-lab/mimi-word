@@ -1,4 +1,4 @@
-// El "mundo" de Mimi Word: lugares con escena dibujada en SVG (lienzo 480x320)
+// El "mundo" de Mimi World: lugares con escena dibujada en SVG (lienzo 480x320)
 // y objetos interactivos (hotspots) con los que puedes tocar para jugar.
 // Nada de pagos: todos los lugares están abiertos desde el principio.
 

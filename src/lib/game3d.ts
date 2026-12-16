@@ -1,4 +1,4 @@
-// Motor 3D de Mimi Word (Three.js). Una sola función startGame3d(def) que
+// Motor 3D de Mimi World (Three.js). Una sola función startGame3d(def) que
 // monta el lugar: suelo, paredes, muebles, estaciones de acción, mascotas
 // que pasean, avatar blocky con cara, HUD de necesidades y corazones.
 
@@ -11,6 +11,7 @@ export interface StationDef {
   label: string
   x: number
   z: number
+  floor?: number
   need: 'hunger' | 'energy' | 'happy'
   boost: number
   anim: 'eat' | 'sleep' | 'dance' | 'sit'
@@ -546,17 +547,18 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
   // ---------- estaciones ----------
 
   for (const st of def.stations) {
+    const fy = floorY(st.floor ?? 0);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 10, 40), new THREE.MeshBasicMaterial({ color: '#e8963a', transparent: true, opacity: 0.85 }));
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(st.x, 0.03, st.z);
+    ring.position.set(st.x, fy + 0.03, st.z);
     ring.userData = { station: st.id };
     // disco invisible grande: zona cómoda de toque para móvil y dedo tembloroso
     const hit = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), new THREE.MeshBasicMaterial({ visible: false }));
     hit.rotation.x = -Math.PI / 2;
-    hit.position.set(st.x, 0.02, st.z);
+    hit.position.set(st.x, fy + 0.02, st.z);
     hit.userData = { station: st.id };
     const label = makeTextSprite(st.label, 34);
-    label.position.set(st.x, 2.5, st.z);
+    label.position.set(st.x, fy + 2.5, st.z);
     label.userData = { station: st.id };
     stationRings.add(ring, hit, label);
   }
@@ -873,7 +875,62 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     }
   }
 
+  // ---------- minijuego: cazar estrellas (con record) ----------
+  function starGame(c: Char) {
+    if (mount.querySelector('.stargame')) return;
+    const ov = document.createElement('div');
+    ov.className = 'stargame';
+    const hudEl = document.createElement('div');
+    hudEl.className = 'stargame-hud';
+    ov.appendChild(hudEl);
+    mount.appendChild(ov);
+    let score = 0;
+    let time = 15;
+    const updateHud = () => { hudEl.textContent = `⭐ ${score} · ⏱️ ${time}s`; };
+    updateHud();
+    const spawn = () => {
+      const st = document.createElement('button');
+      st.className = 'starbtn';
+      st.textContent = ['⭐', '🌟', '✨'][Math.floor(Math.random() * 3)];
+      st.style.left = `${5 + Math.random() * 86}%`;
+      st.style.top = `${8 + Math.random() * 64}%`;
+      st.addEventListener('click', () => {
+        score += 1;
+        st.remove();
+        beep(700 + score * 45, 0.06);
+        updateHud();
+      });
+      ov.appendChild(st);
+      setTimeout(() => st.remove(), 1700);
+    };
+    spawn();
+    const sp = window.setInterval(spawn, 800);
+    const tk = window.setInterval(() => {
+      time -= 1;
+      updateHud();
+      if (time > 0) return;
+      clearInterval(sp);
+      clearInterval(tk);
+      ov.remove();
+      floatText(c, `🔭 ¡${score} estrellas!`);
+      addHearts(score);
+      const best = state.record ?? 0;
+      if (score > best) {
+        state.record = score;
+        saveState(state);
+        floatText(c, '🏆 ¡¡NUEVO RÉCORD!!');
+        heartsFx(c, 6);
+        beep(784, 0.12);
+        setTimeout(() => beep(988, 0.14), 130);
+        setTimeout(() => beep(1175, 0.18), 270);
+      } else {
+        floatText(c, `🏅 Tu récord: ${best}`);
+      }
+    }, 1000);
+  }
+
   function doAction(c: Char, st: StationDef) {
+    if (st.id === 'stars') { starGame(c); return; }
     const dur = st.anim === 'sleep' ? 3400 : 2200;
     c.action = { type: st.anim, until: performance.now() + dur, dur };
     if (st.anim === 'sleep' && def.bedSpot) {
@@ -972,6 +1029,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
       const st = def.stations.find((x) => x.id === stHit.object.userData.station);
       const c = chars[selected];
       if (st && c && !c.action && !c.walkTo) {
+        if ((st.floor ?? 0) !== c.floor) { floatText(c, '🌀 Primero sube con la escalera'); return; }
         c.walkTo = { x: st.x, z: st.z, after: () => doAction(c, st) };
         beep(500, 0.05, 'triangle', 0.03);
       }
@@ -1491,6 +1549,7 @@ export function startGame3d(def: Loc3, mount: HTMLElement, hud: HTMLElement) {
     },
     petPos: () => pets.map((p) => ({ name: p.def.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })),
     charState: () => chars.map((c) => ({ name: c.name, x: +c.x.toFixed(2), z: +c.z.toFixed(2), floor: c.floor, action: c.action?.type ?? null, visible: c.group.visible })),
+    playStars: () => starGame(chars[selected]),
     go(x: number, z: number) {
       const c = chars[selected];
       if (!c) return false;

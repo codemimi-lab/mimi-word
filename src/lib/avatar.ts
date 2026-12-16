@@ -1,4 +1,4 @@
-// Motor de avatares de Mimi Word — personajes enteros estilo chibi.
+// Motor de avatares de Mimi World — personajes enteros estilo chibi.
 // Lienzo 200x240 (los pies pisan en y=240, el centro de la cabeza está en y≈70).
 // Capas: fondo -> cuerpo(piel) -> ropa -> boca -> ojos -> pelo -> extras.
 

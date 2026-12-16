@@ -1,4 +1,4 @@
-// Definiciones 3D de los 8 lugares de Mimi Word (datos puros; el motor está en game3d.ts).
+// Definiciones 3D de los 8 lugares de Mimi World (datos puros; el motor está en game3d.ts).
 // Suelo 26x18 como máximo; pared trasera en z≈-8; la cámara mira desde +z.
 
 import type { Loc3, Prop } from './game3d';
@@ -125,6 +125,9 @@ export const LOC3: Loc3[] = [
       { label: '🌳 Parque', x: -32, z: 19, to: 'parque' },
       { label: '🏖️ Playa', x: 2, z: 25.5, to: 'playa' },
     ],
+    vehicles: [
+      { id: 'bus', label: '🚌 Autobús', x: -46.5, z: -6.5, tag: 'bus', dx: 90, dz: 0, msgs: ['🚌 ¡El bus te deja junto al hospital!', '🏁 Final de línea: ¡buen viaje!'] },
+    ],
     npcs: [
       { name: 'Prof. Sol', parts: { skin: 'moreno', hair: 'castano', eyes: 'normal', mouth: 'sonrisa', clothes: 'camiseta', accessory: 'gafas' }, x: -14, z: -6, wander: [[-16, -6], [-12, -5], [-14, -8]], msgs: ['🍎 "¡Cuidado con el paso de peatones!"', '📚 "Hoy toca dibujar la ciudad."'] },
       { name: 'Enf. Ana', parts: { skin: 'claro', hair: 'castano', eyes: 'feliz', mouth: 'sonrisa', clothes: 'camiseta', accessory: 'gorroenf' }, x: 25, z: -6, wander: [[23, -6], [27, -5], [25, -8]], msgs: ['👩‍⚕️ "Pásate por el hospital si te duele algo."', '💊 "¡Sonríe, que senta bien!"'] },
@@ -188,6 +191,16 @@ export const LOC3: Loc3[] = [
       { kind: 'cone', args: [2.2, 1.1], color: '#4a90d8', pos: [-8, 2.2, 28] },
       { kind: 'cyl', args: [0.09, 0.09, 2.2], color: '#b5793f', pos: [-8, 1.1, 28] },
       ...streetTree(-22, 29), ...streetTree(-34, 30),
+      // autobus de la ciudad (se puede abordar)
+      { kind: 'box', args: [7.6, 2.2, 2.6], color: '#f5b942', pos: [-50, 1.5, -10.2], tag: 'bus' },
+      { kind: 'box', args: [7.8, 0.4, 2.7], color: '#fffdf6', pos: [-50, 2.8, -10.2], tag: 'bus' },
+      { kind: 'plane', args: [1.1, 0.9], color: '#5a3a2c', pos: [-47.3, 1.4, -8.85], trans: false, tag: 'bus' },
+      ...[-52.6, -51.4, -50.2, -49].map((x): Prop => ({ kind: 'plane', args: [1, 0.9], color: '#9fd8ff', pos: [x, 1.9, -8.85], trans: false, tag: 'bus' })),
+      ...[-52.4, -48].map((x): Prop => ({ kind: 'cyl', args: [0.6, 0.6, 0.3], color: '#2f2740', pos: [x, 0.6, -9.2], rot: [Math.PI / 2, 0, 0], tag: 'bus' })),
+      ...[-52.4, -48].flatMap((x): Prop[] => [
+        { kind: 'cyl', args: [0.6, 0.6, 0.3], color: '#2f2740', pos: [x, 0.6, -11.2], rot: [Math.PI / 2, 0, 0], tag: 'bus' },
+      ]),
+      { kind: 'box', args: [0.5, 0.3, 0.12], color: '#ffe9a0', pos: [-46.2, 1.2, -8.9], trans: false, tag: 'bus' },
       // arbolito y farolas a lo largo de la calle
       ...streetTree(-50, -5), ...streetTree(-20, -5), ...streetTree(-6, -5), ...streetTree(18, -5), ...streetTree(34, -5), ...streetTree(50, -5),
       ...lamp(-20, -13), ...lamp(18, -13), ...lamp(6, 14),
@@ -344,6 +357,7 @@ export const LOC3: Loc3[] = [
       { id: 'lua', name: 'Lúa', color: '#a06a3a', x: 9, z: 8, wander: [[9, 8], [3, 8], [-3, 8.5], [7, 2]], msgs: ['🐕 ¡Corre entre los setos!', '🦴 Encontró una ramita perfecta.', '💦 Se mete al estanque... ¡menudo chapuzón!'] },
     ],
     spawns: [[-3, 6.5], [3, 7], [0, 8.5]],
+    night: true,
     cam: [15, 15, 21],
     lookAt: [0, 0.5, -1],
   },
@@ -422,6 +436,7 @@ export const LOC3: Loc3[] = [
     water: { z: -7.4 },
     doors: [{ x: 1.4, z: 0.4, r: 1.5, label: 'cabaña' }],
     spawns: [[-1, 6], [5, 6.5], [-5, 3]],
+    night: true,
     cam: [13, 10, 19],
     lookAt: [0.5, 1.5, -3],
   },
@@ -532,6 +547,7 @@ export const LOC3: Loc3[] = [
     bedSpot: { x: -8, z: 4.5, y: 0.5 },
     pets: [],
     spawns: [[-2, 2], [3, 2.5], [7.5, 2]],
+    night: true,
     cam: [13, 13, 17],
     lookAt: [0, 1, -2],
   },
@@ -612,6 +628,7 @@ export const LOC3: Loc3[] = [
       { id: 'copito', name: 'Copito', color: '#fff', x: 4, z: -2, wander: [[4, -2], [6, 1], [1, 2], [7, -5]], msgs: ['🐩 ¡Copito sale peinado con lazo!', '🎀 Le ponen una escarapola rosa.', '🐾 Pide galleta en recepción.'] },
     ],
     spawns: [[1, 4], [4, 5], [-2, 4]],
+    night: true,
     cam: [13, 13, 18],
     lookAt: [0, 1, -2],
   },
@@ -697,6 +714,7 @@ export const LOC3: Loc3[] = [
       { id: 'esc2', label: '🛗 Bajar', from: 1, to: 0, base: [4.5, -7.5], dest: [2.4, 4.6], yFrom: 5.15, yTo: 0, msgs: ['🛗 ¡A la planta baja!'] },
     ],
     spawns: [[-3, 8], [3, 8], [0, 12]],
+    night: true,
     cam: [16, 14, 22],
     lookAt: [0, 2.5, -2],
   },
@@ -812,6 +830,7 @@ export const LOC3: Loc3[] = [
       { id: 'ambu', label: '🚑 ¡A bordo!', x: -8.4, z: 9.6, tag: 'ambulance', dx: 13, dz: 0, msgs: ['🚑 ¡Bip bip! Te dejó en la puerta norte.', '🏥 "Prueba superada: ¡a jugar!"'] },
     ],
     spawns: [[-2, 6], [2, 6.5], [-6, 7]],
+    night: true,
     cam: [16, 15, 22],
     lookAt: [0, 1, -2],
   },
@@ -889,6 +908,7 @@ export const LOC3: Loc3[] = [
       { id: 'tinta', name: 'Tinta', color: '#3a3a44', x: 0, z: 6, wander: [[0, 6], [4, 7], [-3, 8]], msgs: ['🐶 Tinta pide caricias.', '🐾 Deja huellas por todos lados.'] },
     ],
     spawns: [[1, 6], [4, 8], [-1, 3]],
+    night: true,
     cam: [12, 12, 16.5],
     lookAt: [0, 0.8, -1],
   },
@@ -996,6 +1016,7 @@ export const LOC3: Loc3[] = [
       { id: 'cocina', label: '🍕 Cocina', x: 7.6, z: -8.8, need: 'hunger', boost: 40, anim: 'eat', msgs: ['🍕 ¡Cocina de chef!', '🥗 Ensalada del jardín.', '🍰 ¡Hasta hay postre!'] },
       { id: 'sofa', label: '🧸 Sofá', x: -7.5, z: 4, need: 'energy', boost: 22, anim: 'sit', msgs: ['🛋️ El sofá rojo del salón.', '📺 Ponen tu serie favorita.', '🐈 El gato de la mansión ronronea.'] },
       { id: 'fiesta', label: '🕺 Fiesta', x: 0.5, z: 2.5, need: 'happy', boost: 36, anim: 'dance', msgs: ['🕺 ¡Fiesta en la pista!', '✨ ¡Giras como en el musical!', '💃 Los invitados aplauden.'] },
+      { id: 'stars', label: '🔭 Cazar estrellas', x: 5.6, z: -6.6, floor: 1, need: 'happy', boost: 40, anim: 'sit', msgs: ['🔭 ¡A por las estrellas!'] },
     ],
     floors: [
       { y: 0, minX: -11.5, maxX: 11.5, minZ: -9.5, maxZ: 9.5 },

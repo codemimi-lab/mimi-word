@@ -6,7 +6,7 @@ import { avatarSVG } from '../lib/avatar';
 <Layout>
   <section class="hero">
     <span class="badge-free">100% gratis · sin pagos</span>
-    <h1>Bienvenido a Mimi Word 🌍</h1>
+    <h1>Bienvenido a Mimi World 🌍</h1>
     <p>
       Crea <strong>todos los avatares que quieras</strong> (¡sin límite!) y llévalos a
       vivir historias por un mundo lleno de lugares. Todo se guarda en tu dispositivo.
@@ -144,11 +144,11 @@ import { avatarSVG } from '../lib/avatar';
 
   // ---- exportar / importar (para no perder la galería nunca) ----
   document.getElementById('export-btn')!.addEventListener('click', () => {
-    const data = JSON.stringify({ app: 'mimiword', avatars: state.avatars }, null, 2);
+    const data = JSON.stringify({ app: 'mimiworld', avatars: state.avatars }, null, 2);
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'mimiword-avatares.json';
+    a.download = 'mimiworld-avatares.json';
     a.click();
     URL.revokeObjectURL(url);
   });

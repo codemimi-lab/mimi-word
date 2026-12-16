@@ -540,7 +540,7 @@ const clientData = {
     const url = URL.createObjectURL(new Blob([clone.outerHTML], { type: 'image/svg+xml' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mimiword-${LOC.id}.svg`;
+    a.download = `mimiworld-${LOC.id}.svg`;
     a.click();
     URL.revokeObjectURL(url);
     state.photos += 1;

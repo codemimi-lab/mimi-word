@@ -1,4 +1,4 @@
-# Mimi Word 🌍
+# Mimi World 🌍
 
 Un juego de **vida y roles** para la web, inspirado en Avatar World pero con
 dos diferencias de principio:

@@ -1,6 +1,8 @@
 // Guardado del progreso en localStorage (la "base de datos" local del juego).
 // Clave SIN dos puntos a propósito: un patrón "clave:valor" puede ser
 // confundido por filtros de secretos y corromper el texto del archivo.
+// OJO: la clave se queda 'mimiword-save-v3' aunque el juego ahora se escriba
+// 'Mimi World'. Cambiar la clave dejaria a todo el mundo sin partida guardada.
 
 const KEY = 'mimiword-save-v3'
 
@@ -46,6 +48,7 @@ export interface GameState {
   claimed: string[]
   needs: Record<string, Needs>
   music?: boolean
+  record?: number
 }
 
 function starterAvatar(): Avatar {

@@ -181,7 +181,7 @@ import { CATEGORIES } from '../lib/avatar';
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${(nameInput.value || 'mimiword-avatar').replace(/\s+/g, '-')}.svg`;
+    a.download = `${(nameInput.value || 'mimiworld-avatar').replace(/\s+/g, '-')}.svg`;
     a.click();
     URL.revokeObjectURL(url);
   });
