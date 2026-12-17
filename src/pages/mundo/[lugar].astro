@@ -22,15 +22,22 @@ const clientData = {
     <h1 style="margin:0">{loc.emoji} {loc.name}</h1>
     <div style="flex:1"></div>
     <a class="btn secondary" href={`/mundo-3d/${loc.id}`}>🧊 3D</a>
+    <button class="btn secondary" id="decor-btn" title="coloca y quita muebles">🪄 Decorar</button>
     <button class="btn" id="photo-btn">📸 Foto</button>
     <button class="btn secondary" id="music-btn" title="música de la ciudad">🎵</button>
     <button class="btn pink" id="clear-btn">Vaciar 🧹</button>
+  </div>
+
+  <div class="deco-panel hidden" id="deco-panel">
+    <div class="deco-secs" id="deco-secs"></div>
+    <div class="deco-items" id="deco-items"></div>
   </div>
 
   <div class="scene-wrap">
     <div class="needs" id="needs"></div>
     <svg class="scene" id="scene" viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg">
       <g id="art" set:html={loc.art} />
+      <g id="decor2d"></g>
       <g id="stations"></g>
       <g id="pets"></g>
       <g id="placed"></g>
@@ -53,6 +60,7 @@ const clientData = {
 <script>
   import { avatarInner, avatarSVG, newUid, getPiece, FACE, type CategoryId } from '../../lib/avatar';
   import { loadState, saveState, refreshHearts, getNeeds, clamp, type Placement } from '../../lib/storage';
+  import { DECOR_ITEMS, decorById, ITEM_FUNC, SECTION_LABELS, type DecorSection } from '../../lib/decor';
 
   const LOC = JSON.parse(document.getElementById('loc-data')!.textContent!);
   const state = loadState();
@@ -517,6 +525,7 @@ const clientData = {
 
   // tocar el suelo -> andar
   sceneSvg.addEventListener('pointerdown', (e) => {
+    if (decoMode) return; // en modo decoracion, el suelo coloca muebles
     const t = e.target;
     if (t.closest('.placed') || t.closest('.hs') || t.closest('.station') || t.closest('.pet')) return;
     if (!placed.length) { toast('Pon primero un avatar desde la barra de abajo 👇'); return; }
@@ -607,6 +616,123 @@ const clientData = {
     renderNeeds();
     toast('Escena vaciada. ¡Llévalos a otro lugar! 🧹');
   });
+
+  // ---------- decoracion 2D (muebles emoji colocables) ----------
+  const decorLayer = document.getElementById('decor2d')!;
+  const decoPanel = document.getElementById('deco-panel')!;
+  const decoSecsEl = document.getElementById('deco-secs')!;
+  const decoItemsEl = document.getElementById('deco-items')!;
+  const decorBtn = document.getElementById('decor-btn')!;
+  state.decor2d = state.decor2d ?? {};
+  let decoList = state.decor2d[LOC.id] ?? [];
+  let decoMode = false;
+  let decoSec: DecorSection = 'muebles';
+  let decoItem = 'cama';
+
+  function saveDeco() {
+    state.decor2d![LOC.id] = decoList;
+    saveState(state);
+  }
+
+  function renderDeco() {
+    decorLayer.innerHTML = decoList
+      .map((d) => {
+        const it = decorById(d.item);
+        if (!it) return '';
+        return `<g class="furn" data-uid="${d.uid}" transform="translate(${d.x} ${d.y})" tabindex="0" role="button" aria-label="${it.name}" style="cursor:pointer">
+          <ellipse cx="0" cy="8" rx="22" ry="7" fill="#000" opacity="0.13"/>
+          <text x="0" y="-2" font-size="40" text-anchor="middle">${it.emoji}</text>
+        </g>`;
+      })
+      .join('');
+    decorLayer.querySelectorAll<SVGGElement>('.furn').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const d = decoList.find((x) => x.uid === el.dataset.uid);
+        if (!d) return;
+        if (decoMode) {
+          decoList = decoList.filter((x) => x.uid !== d.uid);
+          saveDeco();
+          renderDeco();
+          beep(320, 0.08);
+          toast('🗑️ Mueble guardado');
+          return;
+        }
+        const fn = ITEM_FUNC[d.item];
+        const it = decorById(d.item);
+        if (!fn || !placed.length) return;
+        const i = selected < placed.length ? selected : 0;
+        select(i);
+        walkTo(i, { x: Math.max(70, Math.min(410, d.x + 6)), y: Math.max(210, Math.min(318, d.y + 20)) }, () =>
+          doAction(i, { anim: fn.anim, need: fn.need, boost: fn.boost, msgs: fn.msgs, emoji: it?.emoji ?? '✨' }),
+        );
+      });
+    });
+  }
+
+  function renderDecoSecs() {
+    decoSecsEl.innerHTML = '';
+    for (const sc of SECTION_LABELS) {
+      const b = document.createElement('button');
+      b.className = 'deco-btn' + (sc.id === decoSec ? ' sel' : '');
+      b.textContent = sc.label;
+      b.addEventListener('click', () => {
+        decoSec = sc.id;
+        renderDecoSecs();
+        renderDecoItems();
+      });
+      decoSecsEl.appendChild(b);
+    }
+  }
+
+  function renderDecoItems() {
+    decoItemsEl.innerHTML = '';
+    for (const it of DECOR_ITEMS) {
+      if (it.section !== decoSec) continue;
+      const b = document.createElement('button');
+      b.className = 'deco-btn' + (decoItem === it.id ? ' sel' : '');
+      b.innerHTML = `<span>${it.emoji}</span><small>${it.name}</small>`;
+      b.addEventListener('click', () => {
+        decoItem = it.id;
+        renderDecoItems();
+      });
+      decoItemsEl.appendChild(b);
+    }
+  }
+
+  decorBtn.addEventListener('click', () => {
+    decoMode = !decoMode;
+    decoPanel.classList.toggle('hidden', !decoMode);
+    decorBtn.classList.toggle('on', decoMode);
+    if (decoMode) toast('🪄 Toca el suelo para colocar · toca un mueble para quitarlo');
+  });
+
+  // colocar al tocar el fondo de la escena (solo en modo decoracion)
+  sceneSvg.addEventListener('pointerdown', (e) => {
+    if (!decoMode) return;
+    if ((e.target as Element).closest('.furn, .station, .pet, .placed, .hs')) return;
+    const pt = sceneSvg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const m = sceneSvg.getScreenCTM();
+    if (!m) return;
+    const p = pt.matrixTransform(m.inverse());
+    if (p.y < 170) return; // solo la zona de suelo
+    decoList.push({
+      uid: Math.random().toString(36).slice(2, 9),
+      item: decoItem,
+      x: Math.max(30, Math.min(450, p.x)),
+      y: Math.max(200, Math.min(312, p.y)),
+    });
+    saveDeco();
+    renderDeco();
+    beep(560, 0.08);
+    addHearts(1);
+  });
+
+  renderDecoSecs();
+  renderDecoItems();
+  renderDeco();
 
   renderPlaced();
   renderDock();

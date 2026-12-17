@@ -49,6 +49,7 @@ export interface GameState {
   needs: Record<string, Needs>
   music?: boolean
   record?: number
+  decor2d?: Record<string, Array<{ uid: string; item: string; x: number; y: number }>>
 }
 
 function starterAvatar(): Avatar {
@@ -81,6 +82,7 @@ function defaultState(): GameState {
     claimed: [],
     needs: {},
     music: true,
+    decor2d: {},
   }
 }
 
@@ -133,6 +135,7 @@ export function loadState(): GameState {
     if (!Array.isArray(out.claimed)) out.claimed = []
     if (!out.needs || typeof out.needs !== 'object') out.needs = {}
     if (!out.decor || typeof out.decor !== 'object') out.decor = {}
+    if (!out.decor2d || typeof out.decor2d !== 'object') out.decor2d = {}
     if (typeof out.interactions !== 'number') out.interactions = 0
     if (typeof out.photos !== 'number') out.photos = 0
     if (typeof out.hearts !== 'number' || !Number.isFinite(out.hearts)) out.hearts = 0
